@@ -1,0 +1,3346 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="theme-color" content="#1D4ED8" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="釜山5日遊" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>釜山秋季漫遊 5 日隨身手冊（離線地圖版）</title>
+  <style>
+    /* ===== Zero-CDN Self-Contained Design Tokens ===== */
+    :root {
+      --bg: #FAF9F6;
+      --surface: #FFFFFF;
+      --surface-soft: #F3F4F6;
+      --text: #1E293B;
+      --text-muted: #64748B;
+      --border: #E2E8F0;
+      --blue: #1D4ED8;
+      --blue-dark: #1E40AF;
+      --blue-soft: #EFF6FF;
+      --maple: #C2410C;
+      --maple-soft: #FFF7ED;
+      --maple-border: #FDBA74;
+      --green: #047857;
+      --green-soft: #ECFDF5;
+      --purple: #6D28D9;
+      --slate: #475569;
+      --shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      --radius: 18px;
+      --radius-sm: 12px;
+      --font: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      line-height: 1.5;
+      font-size: 16px;
+      min-height: 100vh;
+    }
+
+    body {
+      padding-bottom: 88px;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    /* ===== Header ===== */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--blue);
+      color: #FFFFFF;
+      box-shadow: 0 2px 12px rgba(29, 78, 216, 0.25);
+    }
+
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 12px 16px 10px;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .app-title {
+      font-size: 1.12rem;
+      font-weight: 900;
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+    }
+
+    .app-subtitle {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: #DBEAFE;
+      margin-top: 2px;
+    }
+
+    .header-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .offline-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #FFFFFF;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .offline-dl-quick {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #FFF7ED;
+      border: 1px solid #FDBA74;
+      color: var(--maple);
+      font-size: 0.72rem;
+      font-weight: 900;
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+
+    .offline-dl-quick:active {
+      transform: scale(0.96);
+    }
+
+    .top-day-bar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .top-day-bar.hidden {
+      display: none;
+    }
+
+    .day-pill-btn {
+      padding: 8px 4px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 900;
+      color: #EFF6FF;
+      background: rgba(255, 255, 255, 0.16);
+      transition: transform 0.12s, background 0.15s;
+    }
+
+    .day-pill-btn.active {
+      background: var(--maple);
+      color: #FFFFFF;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+    }
+
+    .day-pill-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* ===== Main Layout ===== */
+    .main-container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    @media (min-width: 720px) {
+      .main-container {
+        padding: 20px;
+      }
+      .grid-2 {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+      }
+      .grid-3 {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+      }
+      .app-title {
+        font-size: 1.3rem;
+      }
+    }
+
+    /* ===== Tab 1: Daily Itinerary ===== */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 2px;
+    }
+
+    .section-title {
+      font-size: 1.12rem;
+      font-weight: 900;
+      color: var(--blue);
+      line-height: 1.3;
+    }
+
+    .link-chip {
+      flex-shrink: 0;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      border: 1px solid #BFDBFE;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .summary-card {
+      background: var(--maple-soft);
+      border: 2px solid var(--maple-border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .summary-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(251, 146, 60, 0.35);
+    }
+
+    .summary-row:first-child {
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .summary-icon {
+      font-size: 1.25rem;
+      line-height: 1.2;
+      flex-shrink: 0;
+    }
+
+    .summary-label {
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: var(--maple);
+    }
+
+    .summary-val {
+      font-size: 0.98rem;
+      font-weight: 900;
+      color: var(--text);
+    }
+
+    .summary-val.warn {
+      color: var(--maple);
+    }
+
+    .timeline-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .time-badge {
+      flex-shrink: 0;
+      min-width: 62px;
+      text-align: center;
+      background: var(--blue);
+      color: #FFFFFF;
+      font-size: 0.78rem;
+      font-weight: 900;
+      padding: 5px 8px;
+      border-radius: 10px;
+    }
+
+    .timeline-text {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .note-pill {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--maple-soft);
+      border: 1px solid var(--maple-border);
+      color: var(--maple);
+      font-size: 0.74rem;
+      font-weight: 800;
+    }
+
+    /* ===== Tab 2: Offline Download Hub & Interactive Real Street Map ===== */
+    .offline-hub-card {
+      background: linear-gradient(135deg, #EFF6FF 0%, #FFFFFF 65%, #FFF7ED 100%);
+      border: 2px solid #93C5FD;
+      border-radius: var(--radius);
+      padding: 15px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .offline-hub-card.ready {
+      border-color: #6EE7B7;
+      background: linear-gradient(135deg, #ECFDF5 0%, #FFFFFF 70%);
+    }
+
+    .hub-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hub-title {
+      font-size: 1rem;
+      font-weight: 900;
+      color: #1E3A8A;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hub-status-pill {
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #DBEAFE;
+      color: #1E40AF;
+      white-space: nowrap;
+    }
+
+    .hub-status-pill.ok {
+      background: #D1FAE5;
+      color: #065F46;
+    }
+
+    .hub-desc {
+      font-size: 0.8rem;
+      color: #334155;
+      font-weight: 600;
+      line-height: 1.45;
+    }
+
+    .dl-progress-wrap {
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .dl-progress-wrap.visible {
+      display: flex;
+    }
+
+    .dl-bar-bg {
+      width: 100%;
+      height: 11px;
+      background: #E2E8F0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .dl-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #1D4ED8, #047857);
+      transition: width 0.18s ease;
+    }
+
+    .dl-progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: #1E40AF;
+    }
+
+    .dl-main-btn {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 13px;
+      background: var(--blue);
+      color: #FFFFFF;
+      font-size: 0.95rem;
+      font-weight: 900;
+      box-shadow: 0 4px 10px rgba(29, 78, 216, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.1s, background 0.15s;
+    }
+
+    .dl-main-btn.downloading {
+      background: var(--maple);
+    }
+
+    .dl-main-btn.done {
+      background: var(--green);
+    }
+
+    .dl-main-btn:active {
+      transform: scale(0.98);
+    }
+
+    .export-btn-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    @media (max-width: 460px) {
+      .export-btn-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .export-sub-btn {
+      padding: 9px 10px;
+      border-radius: 11px;
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      color: #1E293B;
+      font-size: 0.77rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    }
+
+    .export-sub-btn:active {
+      transform: scale(0.98);
+      background: #F8FAFC;
+    }
+
+    .hub-footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.73rem;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .text-action-btn {
+      color: var(--slate);
+      text-decoration: underline;
+      font-size: 0.73rem;
+      font-weight: 700;
+    }
+
+    /* Map Mode Switcher */
+    .map-mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #E2E8F0;
+      padding: 4px;
+      border-radius: 13px;
+    }
+
+    .map-mode-btn {
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 900;
+      color: #475569;
+      text-align: center;
+    }
+
+    .map-mode-btn.active {
+      background: #FFFFFF;
+      color: var(--blue);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+
+    .filter-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .map-pill {
+      flex-shrink: 0;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 800;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+
+    .map-pill.active {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #FFFFFF;
+    }
+
+    /* GPS Bar */
+    .gps-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .gps-locate-btn {
+      flex-shrink: 0;
+      padding: 8px 13px;
+      border-radius: 10px;
+      background: var(--maple);
+      color: #FFFFFF;
+      font-size: 0.8rem;
+      font-weight: 900;
+    }
+
+    .gps-locate-btn:active {
+      transform: scale(0.96);
+    }
+
+    .nearest-box {
+      display: none;
+      background: var(--green-soft);
+      border: 1px solid #A7F3D0;
+      border-radius: 13px;
+      padding: 10px 12px;
+      font-size: 0.8rem;
+    }
+
+    .nearest-box.visible {
+      display: block;
+    }
+
+    /* Interactive Street Map Shell */
+    .street-map-shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .street-topbar {
+      background: #1E3A8A;
+      color: #FFFFFF;
+      padding: 9px 13px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .scope-toggle-btn {
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: #FFFFFF;
+      font-size: 0.74rem;
+      font-weight: 800;
+    }
+
+    .street-viewport {
+      position: relative;
+      width: 100%;
+      height: 380px;
+      overflow: hidden;
+      background: #E0F2FE;
+      touch-action: none;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .street-viewport:active {
+      cursor: grabbing;
+    }
+
+    .offline-grid-layer,
+    .tile-layer,
+    .vector-layer,
+    .pin-layer {
+      position: absolute;
+      inset: 0;
+    }
+
+    .offline-grid-layer,
+    .vector-layer,
+    .pin-layer {
+      pointer-events: none;
+    }
+
+    .map-tile {
+      position: absolute;
+      width: 256px;
+      height: 256px;
+      border: 0;
+      user-select: none;
+      -webkit-user-drag: none;
+      opacity: 0.96;
+    }
+
+    .route-pin-btn {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      border: 2.5px solid #FFFFFF;
+      border-radius: 999px;
+      min-width: 30px;
+      height: 30px;
+      padding: 0 6px;
+      font-size: 13px;
+      font-weight: 900;
+      color: #FFFFFF;
+      background: var(--blue);
+      box-shadow: 0 2px 7px rgba(15, 23, 42, 0.38);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 6;
+      transition: transform 0.12s;
+    }
+
+    .route-pin-btn.selected {
+      transform: translate(-50%, -50%) scale(1.24);
+      z-index: 14;
+      box-shadow: 0 0 0 5px rgba(29, 78, 216, 0.28), 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    .route-pin-label {
+      position: absolute;
+      transform: translate(-50%, 16px);
+      background: rgba(255, 255, 255, 0.94);
+      color: #0F172A;
+      border: 1px solid #CBD5E1;
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+      z-index: 5;
+    }
+
+    .user-gps-dot {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #2563EB;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 0 0 8px rgba(37, 99, 235, 0.26), 0 2px 6px rgba(0, 0, 0, 0.35);
+      z-index: 18;
+      pointer-events: none;
+    }
+
+    .map-controls {
+      position: absolute;
+      right: 10px;
+      top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 20;
+    }
+
+    .map-ctrl-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid #CBD5E1;
+      background: rgba(255, 255, 255, 0.96);
+      color: #1E293B;
+      font-weight: 900;
+      font-size: 16px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .map-ctrl-btn:active {
+      transform: scale(0.94);
+    }
+
+    .map-scale-pill {
+      position: absolute;
+      left: 10px;
+      bottom: 8px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid #CBD5E1;
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #334155;
+      z-index: 18;
+      pointer-events: none;
+    }
+
+    .map-attrib {
+      position: absolute;
+      right: 8px;
+      bottom: 6px;
+      background: rgba(255, 255, 255, 0.85);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #475569;
+      z-index: 18;
+      pointer-events: none;
+    }
+
+    .stop-inspector {
+      padding: 12px 14px;
+      background: #FFFFFF;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Schematic SVG Map Card */
+    .map-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .svg-wrap {
+      width: 100%;
+      background: #E0F2FE;
+      position: relative;
+    }
+
+    .svg-wrap svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .map-pin {
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+
+    .map-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      padding: 10px 14px;
+      background: #F8FAFC;
+      border-top: 1px solid var(--border);
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: var(--slate);
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+
+    .offline-note {
+      padding: 8px 14px;
+      background: var(--maple-soft);
+      border-top: 1px solid #FED7AA;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #9A3412;
+    }
+
+    .stop-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.1s;
+    }
+
+    .stop-card.selected {
+      border: 2px solid var(--blue);
+      background: #F8FAFF;
+    }
+
+    .stop-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .stop-num {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      color: #FFFFFF;
+      font-size: 0.82rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stop-name {
+      font-size: 0.96rem;
+      font-weight: 900;
+      color: var(--text);
+    }
+
+    .stop-kr {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .stop-info {
+      font-size: 0.82rem;
+      color: #334155;
+      margin-top: 4px;
+    }
+
+    .stop-actions {
+      display: flex;
+      gap: 7px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .ext-btn {
+      flex: 1;
+      min-width: 92px;
+      text-align: center;
+      padding: 7px 8px;
+      border-radius: 10px;
+      font-size: 0.75rem;
+      font-weight: 800;
+    }
+
+    .ext-naver {
+      background: var(--green-soft);
+      color: var(--green);
+      border: 1px solid #A7F3D0;
+    }
+
+    .ext-google {
+      background: var(--blue-soft);
+      color: var(--blue);
+      border: 1px solid #BFDBFE;
+    }
+
+    .ext-taxi {
+      background: var(--maple-soft);
+      color: var(--maple);
+      border: 1px solid #FED7AA;
+    }
+
+    /* ===== Tab 3: Taxi Showcards ===== */
+    .form-control {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid #CBD5E1;
+      background: #F8FAFC;
+      color: var(--text);
+      font-weight: 700;
+      outline: none;
+    }
+
+    .form-control:focus {
+      border-color: var(--blue);
+      background: #FFFFFF;
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: var(--blue);
+      color: #FFFFFF;
+      font-size: 1rem;
+      font-weight: 900;
+      box-shadow: 0 4px 10px rgba(29, 78, 216, 0.22);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.98);
+    }
+
+    .driver-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .driver-btn:active {
+      transform: scale(0.98);
+    }
+
+    .driver-zh {
+      font-size: 0.98rem;
+      font-weight: 900;
+      color: var(--blue);
+    }
+
+    .driver-kr {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .play-circle {
+      flex-shrink: 0;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--maple-soft);
+      color: var(--maple);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+    }
+
+    .phrase-btn {
+      text-align: left;
+      background: var(--surface);
+      border: 2px solid #FED7AA;
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .phrase-zh {
+      font-size: 0.9rem;
+      font-weight: 900;
+      color: var(--text);
+    }
+
+    .phrase-kr {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--maple);
+      margin-top: 4px;
+    }
+
+    /* ===== Tab 4: FX & Budget ===== */
+    .fx-card {
+      background: var(--blue);
+      color: #FFFFFF;
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .fx-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .rate-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.18);
+      padding: 5px 10px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .rate-input {
+      width: 52px;
+      background: #FFFFFF;
+      color: var(--blue);
+      border: none;
+      border-radius: 6px;
+      padding: 2px 4px;
+      text-align: center;
+      font-weight: 900;
+      outline: none;
+    }
+
+    .fx-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #DBEAFE;
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .fx-input {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 1.75rem;
+      font-weight: 900;
+      outline: none;
+    }
+
+    .fx-input.krw {
+      background: #FFFFFF;
+      color: var(--text);
+    }
+
+    .fx-input.twd {
+      background: var(--maple-soft);
+      color: var(--maple);
+    }
+
+    .quick-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .quick-btn {
+      padding: 8px 4px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.2);
+      color: #FFFFFF;
+      font-size: 0.74rem;
+      font-weight: 800;
+    }
+
+    .budget-list {
+      list-style: none;
+    }
+
+    .budget-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid #F1F5F9;
+      font-size: 0.9rem;
+    }
+
+    .budget-row:last-child {
+      border-bottom: none;
+    }
+
+    .budget-name {
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .budget-sub {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .budget-amt {
+      flex-shrink: 0;
+      font-weight: 900;
+      color: var(--blue);
+    }
+
+    /* ===== Tab 5: Checklist ===== */
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      background: #E2E8F0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0 14px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--maple);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+    }
+
+    .check-item.done {
+      background: #F8FAFC;
+      color: #94A3B8;
+      text-decoration: line-through;
+    }
+
+    .check-item input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--maple);
+      flex-shrink: 0;
+    }
+
+    .secondary-btn {
+      width: 100%;
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 12px;
+      background: #F1F5F9;
+      color: var(--slate);
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+
+    /* ===== Bottom Nav ===== */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background: #FFFFFF;
+      border-top: 2px solid var(--border);
+      box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.06);
+    }
+
+    .bottom-nav-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      height: 70px;
+    }
+
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .nav-btn .nav-icon {
+      font-size: 1.25rem;
+      line-height: 1;
+    }
+
+    .nav-btn.active {
+      color: var(--maple);
+      font-weight: 900;
+    }
+
+    /* ===== Full-Screen Showcard Modal ===== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: var(--blue);
+      color: #FFFFFF;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 24px 20px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-top {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .modal-close {
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.2);
+      color: #FFFFFF;
+      font-size: 0.95rem;
+      font-weight: 900;
+    }
+
+    .modal-body {
+      width: 100%;
+      max-width: 520px;
+      text-align: center;
+      margin: auto 0;
+    }
+
+    .modal-kr {
+      font-size: clamp(2.1rem, 8vw, 3.4rem);
+      font-weight: 900;
+      line-height: 1.25;
+      word-break: keep-all;
+    }
+
+    .modal-zh {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.25);
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #FED7AA;
+    }
+
+    .modal-actions {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-bottom: 10px;
+    }
+
+    .modal-speak {
+      width: 100%;
+      padding: 15px;
+      border-radius: 14px;
+      background: var(--maple);
+      color: #FFFFFF;
+      font-size: 1.05rem;
+      font-weight: 900;
+    }
+
+    .modal-copy {
+      width: 100%;
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.16);
+      color: #FFFFFF;
+      font-size: 0.95rem;
+      font-weight: 800;
+    }
+
+    /* ===== Toast ===== */
+    .toast {
+      position: fixed;
+      top: 96px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 80;
+      background: #0F172A;
+      color: #FFFFFF;
+      font-size: 0.85rem;
+      font-weight: 800;
+      padding: 10px 18px;
+      border-radius: 999px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-top">
+        <div>
+          <h1 class="app-title">釜山秋季漫遊 5 日隨身手冊</h1>
+          <p class="app-subtitle">2027/10/27（三）– 10/31（日）｜PWA 離線街道地圖版</p>
+        </div>
+        <div class="header-badges">
+          <button class="offline-dl-quick" onclick="jumpToOfflineDownload()" title="前往一鍵下載離線地圖">⬇️ 離線地圖</button>
+          <span id="net-status-badge" class="offline-badge">🟢 離線就緒</span>
+        </div>
+      </div>
+
+      <div class="top-day-bar" id="top-day-bar">
+        <button class="day-pill-btn active" data-day="1" onclick="goToDay(1)">D1</button>
+        <button class="day-pill-btn" data-day="2" onclick="goToDay(2)">D2</button>
+        <button class="day-pill-btn" data-day="3" onclick="goToDay(3)">D3</button>
+        <button class="day-pill-btn" data-day="4" onclick="goToDay(4)">D4</button>
+        <button class="day-pill-btn" data-day="5" onclick="goToDay(5)">D5</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container">
+
+    <!-- Tab 1: 每天去哪 -->
+    <section id="tab-plan" class="tab-panel active">
+      <div id="day-content" class="stack"></div>
+    </section>
+
+    <!-- Tab 2: 離線地圖 (真實街道離線圖磚 + GPS 藍點 + 原生 SVG 簡圖 + 匯出工具) -->
+    <section id="tab-map" class="tab-panel">
+      <div class="stack">
+
+        <!-- One-Click Offline Map Download Hub -->
+        <div id="offline-hub-card" class="offline-hub-card">
+          <div class="hub-head">
+            <div class="hub-title">📦 一鍵下載離線地圖包（無網路可用）</div>
+            <span id="tile-cache-badge" class="hub-status-pill">檢查快取中...</span>
+          </div>
+          <p class="hub-desc">
+            出發前在有 Wi-Fi 時點擊下方按鈕，即可預先把 <strong>釜山全區＋大邱八公山＋全 5 日景點周邊街道圖資（Zoom 8–16）</strong> 存入本機（約 7 MB），出國開飛航模式也能縮放真實街道與使用 GPS 藍點定位！
+          </p>
+
+          <div id="dl-progress-wrap" class="dl-progress-wrap">
+            <div class="dl-bar-bg">
+              <div id="dl-bar-fill" class="dl-bar-fill"></div>
+            </div>
+            <div class="dl-progress-meta">
+              <span id="dl-progress-text">準備下載...</span>
+              <span id="dl-progress-pct">0%</span>
+            </div>
+          </div>
+
+          <button id="btn-download-tiles" class="dl-main-btn" onclick="startOrStopTileDownload()">
+            ⬇️ 一鍵下載離線街道地圖（全 5 日景點圖資）
+          </button>
+
+          <div class="export-btn-row">
+            <button class="export-sub-btn" onclick="exportRoutePng()">📸 匯出本頁 PNG 路線圖卡</button>
+            <button class="export-sub-btn" onclick="downloadOfflineKml()">📍 下載 KML 離線座標檔</button>
+            <button class="export-sub-btn" onclick="downloadStandaloneHtml()">💾 下載單檔離線 HTML</button>
+          </div>
+
+          <div class="hub-footer-row">
+            <span>💡 建議先將本網址「加入主畫面」再下載，iOS/Android 快取最穩固</span>
+            <button class="text-action-btn" onclick="clearOfflineTileCache()">清除圖資快取</button>
+          </div>
+        </div>
+
+        <!-- Map Mode Switcher -->
+        <div class="map-mode-switch">
+          <button id="mode-btn-street" class="map-mode-btn active" onclick="setMapMode('street')">🗺️ 真實街道離線地圖</button>
+          <button id="mode-btn-svg" class="map-mode-btn" onclick="setMapMode('svg')">🧭 極簡 SVG 示意圖</button>
+        </div>
+
+        <!-- Day Route Filter -->
+        <div class="filter-bar" id="map-filter-bar">
+          <button class="map-pill active" data-mapday="all" onclick="selectMapDay('all')">全部路線</button>
+          <button class="map-pill" data-mapday="1" onclick="selectMapDay(1)">D1 抵達</button>
+          <button class="map-pill" data-mapday="2" onclick="selectMapDay(2)">D2 南浦</button>
+          <button class="map-pill" data-mapday="3" onclick="selectMapDay(3)">D3 八公山</button>
+          <button class="map-pill" data-mapday="4" onclick="selectMapDay(4)">D4 海雲台</button>
+          <button class="map-pill" data-mapday="5" onclick="selectMapDay(5)">D5 返台</button>
+        </div>
+
+        <!-- GPS Real-time Blue Dot Bar -->
+        <div class="gps-bar">
+          <div style="min-width:0;flex:1;">
+            <div style="font-weight:900;font-size:0.88rem;color:var(--blue);">📍 我的即時位置（離線 GPS 藍點＆最近景點）</div>
+            <div id="gps-status" style="font-size:0.76rem;color:var(--text-muted);font-weight:700;">點擊右側按鈕標示目前所在位置與距離</div>
+          </div>
+          <button class="gps-locate-btn" onclick="locateUserGps(true)">📍 定位藍點</button>
+        </div>
+
+        <div id="nearest-box" class="nearest-box"></div>
+
+        <!-- Mode A: Real Street Slippy Map (Offline Tile Cached + Vector Fallback) -->
+        <div id="street-map-shell" class="street-map-shell">
+          <div class="street-topbar">
+            <span id="street-map-title">全部 5 日離線路線總覽</span>
+            <button id="btn-scope-toggle" class="scope-toggle-btn" onclick="toggleBusanScope()">🔍 聚焦釜山市區</button>
+          </div>
+          <div id="street-viewport" class="street-viewport" aria-label="釜山互動式離線街道地圖">
+            <div id="offline-grid-layer" class="offline-grid-layer"></div>
+            <div id="tile-layer" class="tile-layer"></div>
+            <svg id="vector-layer" class="vector-layer" width="100%" height="100%"></svg>
+            <div id="pin-layer" class="pin-layer"></div>
+
+            <div class="map-controls">
+              <button class="map-ctrl-btn" title="放大" onclick="zoomStreetMap(1)">＋</button>
+              <button class="map-ctrl-btn" title="縮小" onclick="zoomStreetMap(-1)">－</button>
+              <button class="map-ctrl-btn" title="重置路線視野" style="font-size:11.5px;" onclick="fitStreetMapToSelection()">全覽</button>
+            </div>
+            <div id="map-scale-pill" class="map-scale-pill">比例尺 --</div>
+            <div class="map-attrib">© OpenStreetMap｜支援離線快取</div>
+          </div>
+          <div id="stop-inspector" class="stop-inspector"></div>
+        </div>
+
+        <!-- Mode B: Original Pure Offline SVG Map -->
+        <div id="svg-map-shell" class="map-card" style="display:none;">
+          <div class="svg-wrap" id="svg-map-container">
+            <!-- Interactive SVG Map injected by JS -->
+          </div>
+          <div class="map-legend">
+            <span><i class="legend-dot" style="background:#1D4ED8"></i>D1</span>
+            <span><i class="legend-dot" style="background:#C2410C"></i>D2</span>
+            <span><i class="legend-dot" style="background:#047857"></i>D3 (虛線專車)</span>
+            <span><i class="legend-dot" style="background:#6D28D9"></i>D4 (由東往西)</span>
+            <span><i class="legend-dot" style="background:#475569"></i>D5</span>
+          </div>
+          <div class="offline-note">
+            示意圖為純離線內建 SVG（免連網即可顯示）；點選下方 NAVER / Google 導航按鈕需有網路連線。
+          </div>
+        </div>
+
+        <div class="section-head">
+          <h2 id="map-list-title" class="section-title">全部站點總覽</h2>
+          <span style="font-size:0.75rem;color:var(--text-muted);font-weight:700;">點站點對焦地圖</span>
+        </div>
+
+        <div id="map-stops-list" class="grid-2"></div>
+      </div>
+    </section>
+
+    <!-- Tab 3: 給司機看 -->
+    <section id="tab-driver" class="tab-panel">
+      <div class="stack">
+        <div class="card" style="border:2px solid rgba(29,78,216,0.2);">
+          <div style="font-size:1.02rem;font-weight:900;color:var(--blue);margin-bottom:8px;">🏨 你的西面飯店（可直接修改）</div>
+          <select id="hotel-preset" class="form-control" style="margin-bottom:8px;" onchange="pickHotelPreset(this.value)">
+            <option value="">-- 快選常見西面飯店 --</option>
+            <option value="브라운도트호텔 서면점|Brown-Dot 西面 1 號店">Brown-Dot 西面 1 號店</option>
+            <option value="솔라리아 니시테츠 호텔 부산|索拉利亞西鐵飯店">索拉利亞西鐵飯店</option>
+            <option value="브라운도트 비즈니스 서면점|Browndot Business 西面">Browndot Business 西面</option>
+            <option value="아르반호텔 부산|阿班飯店 Arban Hotel">阿班飯店 Arban Hotel</option>
+            <option value="롯데호텔 부산|釜山樂天飯店">釜山樂天飯店</option>
+          </select>
+          <input id="custom-hotel-kr" type="text" class="form-control" style="margin-bottom:10px;" placeholder="或直接輸入飯店韓文名稱／地址" />
+          <button class="primary-btn" onclick="showCustomHotelCard()">🚕 全螢幕顯示「去西面飯店」</button>
+        </div>
+
+        <h2 class="section-title">📍 常用地點（點擊放大顯示）</h2>
+        <div id="driver-places" class="grid-2"></div>
+
+        <h2 class="section-title" style="color:var(--maple);margin-top:6px;">🗣️ 常用簡單韓文（5 句必備）</h2>
+        <div id="driver-phrases" class="grid-3"></div>
+      </div>
+    </section>
+
+    <!-- Tab 4: 算錢換匯 -->
+    <section id="tab-money" class="tab-panel">
+      <div class="grid-2" style="align-items:start;">
+        <div class="fx-card">
+          <div class="fx-head">
+            <h2 style="font-size:1.12rem;font-weight:900;">💱 韓元 ↔ 台幣換算</h2>
+            <div class="rate-box">
+              <span>1 TWD =</span>
+              <input id="rate-input" type="number" step="0.1" value="42" class="rate-input" />
+              <span>KRW</span>
+            </div>
+          </div>
+
+          <div>
+            <label class="fx-label" for="krw-input">韓元（₩）</label>
+            <input id="krw-input" type="number" inputmode="numeric" value="10000" class="fx-input krw" />
+          </div>
+
+          <div>
+            <label class="fx-label" for="twd-input">台幣（NT$）</label>
+            <input id="twd-input" type="number" inputmode="numeric" value="238" class="fx-input twd" />
+          </div>
+
+          <div class="quick-row">
+            <button class="quick-btn" onclick="setKrw(10000)">₩10,000</button>
+            <button class="quick-btn" onclick="setKrw(30000)">₩30,000</button>
+            <button class="quick-btn" onclick="setKrw(50000)">₩50,000</button>
+            <button class="quick-btn" onclick="setKrw(100000)">₩100,000</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:10px;border-bottom:1px solid var(--border);">
+            <h2 class="section-title">每人預算總覽</h2>
+            <span style="font-size:1.25rem;font-weight:900;color:var(--maple);">約 NT$35,000</span>
+          </div>
+
+          <ul class="budget-list">
+            <li class="budget-row">
+              <div><div class="budget-name">✈️ 來回機票</div><div class="budget-sub">大韓航空／傳統航空午去午回</div></div>
+              <span class="budget-amt">~NT$9,000</span>
+            </li>
+            <li class="budget-row">
+              <div><div class="budget-name">🏨 西面住宿 4 晚</div><div class="budget-sub">雙床房兩人平分</div></div>
+              <span class="budget-amt">~NT$7,500</span>
+            </li>
+            <li class="budget-row">
+              <div><div class="budget-name">🦀 螃蟹大餐</div><div class="budget-sub">新東亞水產市場 85 號攤</div></div>
+              <span class="budget-amt">NT$2,500</span>
+            </li>
+            <li class="budget-row">
+              <div><div class="budget-name">🍖 其他正餐與咖啡</div><div class="budget-sub">韓牛、烤盲鰻、烤肉、烤鯖魚、豬肉湯飯</div></div>
+              <span class="budget-amt">~NT$6,700</span>
+            </li>
+            <li class="budget-row">
+              <div><div class="budget-name">🎢 門票與一日遊</div><div class="budget-sub">賞楓專車團＋滑車＋膠囊列車</div></div>
+              <span class="budget-amt">~NT$3,500</span>
+            </li>
+            <li class="budget-row">
+              <div><div class="budget-name">🚕 交通・Uber・網卡</div><div class="budget-sub">地鐵、Uber 平分、eSIM</div></div>
+              <span class="budget-amt">~NT$1,500</span>
+            </li>
+            <li class="budget-row">
+              <div><div class="budget-name">🛍️ 伴手禮與零食</div><div class="budget-sub">樂天超市光復店等</div></div>
+              <span class="budget-amt">NT$2,500</span>
+            </li>
+            <li class="budget-row">
+              <div><div class="budget-name">🧾 預備金緩衝</div><div class="budget-sub">匯率波動或臨時加點</div></div>
+              <span class="budget-amt">~NT$1,800</span>
+            </li>
+          </ul>
+
+          <div style="margin-top:12px;padding:12px;border-radius:12px;background:var(--maple-soft);border:1px solid var(--maple-border);font-size:0.84rem;font-weight:700;color:#7C2D12;">
+            💵 每人建議先換 NT$5,000～6,000 等值韓元現鈔，其餘刷卡或用 WOWPASS。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 5: 出發清單 -->
+    <section id="tab-check" class="tab-panel">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h2 class="section-title">✅ 出發清單（自動離線存檔）</h2>
+          <span id="check-progress" style="font-size:0.95rem;font-weight:900;color:var(--maple);">0 / 8</span>
+        </div>
+        <div class="progress-track">
+          <div id="check-bar" class="progress-fill"></div>
+        </div>
+        <div id="check-list" class="grid-2"></div>
+        <button class="secondary-btn" onclick="resetChecks()">全部取消打勾</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <button class="nav-btn active" data-tab="plan" onclick="switchTab('plan')">
+        <span class="nav-icon">📅</span>
+        <span>每天去哪</span>
+      </button>
+      <button class="nav-btn" data-tab="map" onclick="switchTab('map')">
+        <span class="nav-icon">🗺️</span>
+        <span>離線地圖</span>
+      </button>
+      <button class="nav-btn" data-tab="driver" onclick="switchTab('driver')">
+        <span class="nav-icon">🚕</span>
+        <span>給司機看</span>
+      </button>
+      <button class="nav-btn" data-tab="money" onclick="switchTab('money')">
+        <span class="nav-icon">💰</span>
+        <span>算錢換匯</span>
+      </button>
+      <button class="nav-btn" data-tab="check" onclick="switchTab('check')">
+        <span class="nav-icon">✅</span>
+        <span>出發清單</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Full-screen Korean Showcard Modal -->
+  <div id="showcard-modal" class="modal-overlay">
+    <div class="modal-top">
+      <button class="modal-close" onclick="closeModal()">✕ 關閉</button>
+    </div>
+    <div class="modal-body">
+      <div id="modal-kr" class="modal-kr"></div>
+      <div id="modal-zh" class="modal-zh"></div>
+    </div>
+    <div class="modal-actions">
+      <button id="modal-speak" class="modal-speak">🔊 播放韓文發音</button>
+      <button id="modal-copy" class="modal-copy">📋 複製韓文</button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast">已複製！</div>
+
+  <script>
+    // ==================== Constants & Cache Config ====================
+    const TILE_CACHE_NAME = 'busan-2027-tiles-v1';
+
+    const ROUTE_COLORS = {
+      1: '#1D4ED8',
+      2: '#C2410C',
+      3: '#047857',
+      4: '#6D28D9',
+      5: '#475569'
+    };
+
+    const DAYS = [
+      {
+        day: 1,
+        title: 'Day 1（10/27 三）：抵達・西面・9號韓牛',
+        weather: '氣溫 14–21°C ／ 傍晚體感約 14–16°C',
+        wear: '薄長袖＋好穿脫薄外套或開衫、長褲與好走的鞋',
+        steps: '約 7,000 – 9,500 步（輕鬆）',
+        warn: false,
+        items: [
+          { time: '15:30', text: '抵達金海機場 (PUS) → 輕軌轉地鐵或 Uber 前往西面飯店入住放行李' },
+          { time: '傍晚', text: '西面民間換錢所換韓元（若時間不夠可隔天去南浦洞換）' },
+          { time: '晚餐', text: '9號韓牛 西面店（넘버나인한우）享用 1++ 韓牛代烤', badge: '建議先用 Catchtable 線上訂位' },
+          { time: '晚上', text: '西面地下街散步 → 回飯店休息（宵夜備案：橋村炸雞）' }
+        ]
+      },
+      {
+        day: 2,
+        title: 'Day 2（10/28 四）：新東亞螃蟹・南浦洞・烤盲鰻・樂天超市',
+        weather: '氣溫 14–22°C ／ 市區體感約 15–21°C',
+        wear: '透氣薄長袖＋輕便風衣或牛仔外套，務必穿久走運動鞋',
+        steps: '約 13,000 – 16,000 步（🔥 全程最累的一天）',
+        warn: true,
+        items: [
+          { time: '09:30', text: '西面站搭地鐵 1 號線直達札嘎其／南浦站' },
+          { time: '10:00', text: '早午餐：新東亞水產市場 85 號攤（金老闆）現挑螃蟹＋二樓代客料理' },
+          { time: '下午', text: '逛南浦洞光復路商圈、BIFF 廣場吃糖餅、OLIVE YOUNG 採買' },
+          { time: '晚餐', text: 'Seongil-jip 城一家（성일집）品嚐經典烤盲鰻' },
+          { time: '19:30', text: '樂天超市 光復店掃貨伴手禮（營業至 23:00，滿 ₩15,000 帶護照退稅）→ 回西面' }
+        ]
+      },
+      {
+        day: 3,
+        title: 'Day 3（10/29 五）：大邱八公山賞楓團・烤肉的男子',
+        weather: '氣溫 10–19°C ／ 山頂體感約 8–12°C（偏冷）',
+        wear: '薄長袖＋薄毛衣/大學 T＋防風保暖外套（可備輕便圍巾）',
+        steps: '約 8,000 – 11,500 步（專車接駁為主，較省力）',
+        warn: false,
+        items: [
+          { time: '07:30', text: '西面站 12 號出口集合，搭 Klook／KKday 賞楓專車北上大邱八公山', badge: '建議出發前 1–2 個月預訂' },
+          { time: '白天', text: '大邱八公山纜車賞秋楓、漫步山寺步道（車程中可補眠休息）' },
+          { time: '18:30', text: '返抵西面解散，回飯店放東西稍作休息' },
+          { time: '晚餐', text: '烤肉的男子 西面店（고기굽는남자 서면점，營業至 00:30）' }
+        ]
+      },
+      {
+        day: 4,
+        title: 'Day 4（10/30 六）：滑車・膠囊列車・廣安里無人機秀',
+        weather: '氣溫 13–21°C ／ 傍晚海邊體感約 10–13°C（風大冷）',
+        wear: '薄長袖＋針織衫＋防風外套；晚上等無人機秀建議帶圍巾或暖暖包',
+        steps: '約 10,000 – 13,000 步（全程 Uber 串聯不折返）',
+        warn: false,
+        items: [
+          { time: '10:00', text: '西面搭 Uber → Skyline Luge 釜山斜坡滑車（玩 3 趟）' },
+          { time: '12:00', text: '搭 Uber → 海雲台吃 Busan Tteun Mackerel 烤鯖魚' },
+          { time: '14:30', text: '天空膠囊列車（尾浦 → 青沙浦，靠海側視野最佳）', badge: '2027/09/28 週二台灣時間 06:00 開放搶票' },
+          { time: '15:30', text: '青沙浦紅白燈塔拍照 → 直搭 Uber 前往廣安里（不走回頭路）' },
+          { time: '16:00', text: '廣安里 Chaseonchaek 次善策咖啡廳看夕陽、海邊散步' },
+          { time: '19:00', text: '免費觀賞廣安里 M 無人機燈光秀（冬令時間 19:00、21:00 各一場）' },
+          { time: '晚餐', text: '水邊最高豬肉湯飯 民樂總店（24 小時營業，錯開散場人潮）' }
+        ]
+      },
+      {
+        day: 5,
+        title: 'Day 5（10/31 日）：悠閒退房・金海機場返台',
+        weather: '氣溫 13–20°C ／ 體感約 14–19°C',
+        wear: '寬鬆舒適長袖＋薄外套，方便搭機穿脫',
+        steps: '約 5,000 – 7,000 步（超輕鬆）',
+        warn: false,
+        items: [
+          { time: '09:00', text: '睡飽整理行李、確認護照與退稅單據' },
+          { time: '11:30', text: '西面退房出發前往金海機場（約 35–45 分鐘）' },
+          { time: '14:50', text: '搭機返台（約 16:30 抵達台灣）' }
+        ]
+      }
+    ];
+
+    // Stops with BOTH stylized SVG coords (x, y) AND verified real-world WGS84 coordinates (lat, lng)
+    const SVG_STOPS = {
+      1: [
+        { x: 135, y: 245, lat: 35.17955, lng: 128.93810, short: '金海機場', name: '金海機場 (PUS)', kr: '김해국제공항', addr: '부산 강서구 공항진입로 108', info: '15:30 抵達 → 輕軌轉地鐵或 Uber 往西面' },
+        { x: 255, y: 262, lat: 35.15782, lng: 129.05920, short: '西面站', name: '西面站飯店基地', kr: '서면역', addr: '부산 부산진구 중앙대로 지하 730', info: '入住放行李、周邊民間換錢所換韓元' },
+        { x: 280, y: 278, lat: 35.15774, lng: 129.06523, short: '9號韓牛', name: '9號韓牛 西面店', kr: '넘버나인한우 서면점', addr: '부산 부산진구 서전로 11', info: '晚餐｜建議先用 Catchtable 線上訂位' }
+      ],
+      2: [
+        { x: 255, y: 262, lat: 35.15782, lng: 129.05920, short: '西面站', name: '西面站出發', kr: '서면역', addr: '부산 부산진구 중앙대로 지하 730', info: '地鐵 1 號線直達札嘎其／南浦站' },
+        { x: 215, y: 345, lat: 35.09664, lng: 129.02947, short: '新東亞螃蟹', name: '新東亞水產市場 85號', kr: '신동아수산물시장 85호', addr: '부산 중구 자갈치해안로 77', info: '早午餐｜現挑螃蟹＋二樓代客料理' },
+        { x: 242, y: 332, lat: 35.09930, lng: 129.03107, short: '南浦光復路', name: '南浦洞光復路', kr: '남포동 광복로', addr: '부산 중구 광복로 55', info: '逛街、換錢備案、BIFF 糖餅' },
+        { x: 258, y: 356, lat: 35.10365, lng: 129.03769, short: '城一家盲鰻', name: 'Seongil-jip 城一家烤盲鰻', kr: '성일집', addr: '부산 중구 대교로 103', info: '晚餐｜南浦老字號烤盲鰻' },
+        { x: 276, y: 342, lat: 35.09895, lng: 129.03642, short: '樂天超市', name: '樂天超市 光復店', kr: '롯데마트 광복점', addr: '부산 중구 중앙대로 2', info: '採買零食伴手禮（營業至 23:00）' }
+      ],
+      3: [
+        { x: 255, y: 262, lat: 35.15885, lng: 129.05955, short: '西面12出口', name: '西面站 12號出口集合', kr: '서면역 12번출구', addr: '부산 부산진구 중앙대로 지하 730', info: '07:30 賞楓專車集合北上' },
+        { x: 205, y: 68,  lat: 35.99088, lng: 128.69482, short: '大邱八公山', name: '大邱八公山纜車', kr: '팔공산 케이블카', addr: '대구 동구 팔공산로185길 51', info: '專車巴士路線｜山頂纜車賞秋楓', isDaegu: true },
+        { x: 280, y: 278, lat: 35.15710, lng: 129.06151, short: '烤肉的男子', name: '烤肉的男子 西面店', kr: '고기굽는남자 서면점', addr: '부산 부산진구 동천로95번길 13', info: '晚餐｜約 18:30 回西面後步行前往' }
+      ],
+      4: [
+        { x: 255, y: 262, lat: 35.15782, lng: 129.05920, short: '西面出發', name: '西面站出發', kr: '서면역', addr: '부산 부산진구 중앙대로 지하 730', info: '搭 Uber 前往機張斜坡滑車' },
+        { x: 515, y: 215, lat: 35.18296, lng: 129.20919, short: '斜坡滑車', name: 'Skyline Luge 釜山', kr: '스카이라인 루지 부산', addr: '부산 기장군 기장읍 기장해안로 205', info: '10:00–11:30 玩 3 趟' },
+        { x: 465, y: 265, lat: 35.16157, lng: 129.16564, short: '海雲台烤鯖魚', name: '海雲台烤鯖魚', kr: '부산에뜬고등어 해운대점', addr: '부산 해운대구 달맞이길 52', info: '12:00 午餐｜Busan Tteun Mackerel' },
+        { x: 448, y: 286, lat: 35.15821, lng: 129.17285, short: '膠囊尾浦站', name: '天空膠囊 尾浦站', kr: '해운대 블루라인파크 미포정거장', addr: '부산 해운대구 달맞이길62번길 13', info: '14:30 尾浦 → 青沙浦（2027/09/28 06:00 搶票）' },
+        { x: 492, y: 282, lat: 35.16126, lng: 129.19138, short: '青沙浦燈塔', name: '青沙浦紅白燈塔', kr: '청사포 쌍둥이등대', addr: '부산 해운대구 중동 청사포항', info: '拍照散步 → 直搭 Uber 往廣安里' },
+        { x: 365, y: 292, lat: 35.15365, lng: 129.11895, short: '廣安里海灘', name: '廣安里海灘／Chaseonchaek', kr: '차선책 광안리', addr: '부산 수영구 광안해변로 237', info: '16:00 咖啡看夕陽＋19:00 無人機秀' },
+        { x: 382, y: 268, lat: 35.15608, lng: 129.13411, short: '水邊豬肉湯飯', name: '水邊最高豬肉湯飯', kr: '수변최고돼지국밥 민락본점', addr: '부산 수영구 광안해변로370번길 9-32', info: '晚餐｜24 小時營業，看完秀順路吃' }
+      ],
+      5: [
+        { x: 255, y: 262, lat: 35.15782, lng: 129.05920, short: '西面退房', name: '西面飯店退房', kr: '서면역', addr: '부산 부산진구 중앙대로 지하 730', info: '11:30 出發前往機場（約 35–45 分）' },
+        { x: 135, y: 245, lat: 35.17955, lng: 128.93810, short: '金海機場', name: '金海機場 (PUS)', kr: '김해국제공항', addr: '부산 강서구 공항진입로 108', info: '14:50 起飛返台' }
+      ]
+    };
+
+    const MAP_TITLES = {
+      all: '全部 5 日離線路線總覽',
+      1: 'D1（10/27）：機場 → 西面 → 9號韓牛',
+      2: 'D2（10/28）：新東亞螃蟹 → 南浦洞 → 樂天超市',
+      3: 'D3（10/29）：大邱八公山賞楓專車',
+      4: 'D4（10/30）：滑車 → 膠囊列車 → 廣安里無人機',
+      5: 'D5（10/31）：西面退房 → 金海機場'
+    };
+
+    const DRIVER_PLACES = [
+      { zh: '去金海機場', kr: '김해국제공항' },
+      { zh: '去新東亞水產市場 85 號攤', kr: '신동아수산물시장 85호' },
+      { zh: '去樂天超市 光復店', kr: '롯데마트 광복점' },
+      { zh: '去 Seongil-jip 城一家烤盲鰻', kr: '성일집 (중구 대교로 103)' },
+      { zh: '去 9號韓牛 西面店', kr: '넘버나인한우 서면점 (서전로 11)' },
+      { zh: '去烤肉的男子 西面店', kr: '고기굽는남자 서면점' },
+      { zh: '去 Skyline Luge 釜山斜坡滑車', kr: '스카이라인 루지 부산' },
+      { zh: '去海雲台烤鯖魚', kr: '부산에뜬고등어 해운대점' },
+      { zh: '去天空膠囊列車 尾浦站', kr: '해운대 블루라인파크 미포정거장' },
+      { zh: '去青沙浦紅白燈塔', kr: '청사포 쌍둥이등대' },
+      { zh: '去廣安里 Chaseonchaek 咖啡廳', kr: '차선책 광안리' },
+      { zh: '去水邊最高豬肉湯飯 民樂總店', kr: '수변최고돼지국밥 민락본점' }
+    ];
+
+    const DRIVER_PHRASES = [
+      { zh: '請問這個多少錢？', kr: '이거 얼마예요?' },
+      { zh: '幫我結帳', kr: '계산해 주세요.' },
+      { zh: '請不要放香菜', kr: '고수 빼주세요.' },
+      { zh: '廁所在哪裡？', kr: '화장실이 어디예요?' },
+      { zh: '謝謝', kr: '감사합니다.' }
+    ];
+
+    const CHECKLIST_ITEMS = [
+      '護照效期確認（6 個月以上）＋機票電子檔',
+      '買好韓國 eSIM / 開通原號漫遊',
+      '有 Wi-Fi 時點擊本頁「一鍵下載離線街道地圖」＋加入主畫面',
+      'Catchtable 線上預約 9號韓牛 西面店',
+      '設定 2027/09/28 台灣時間 06:00 搶膠囊列車鬧鐘',
+      '確認 Day 3 大邱八公山賞楓一日遊憑證',
+      '準備 T-money / WOWPASS 與適量韓元現鈔',
+      '防風保暖外套＋久走運動鞋（Day 2 走超過 1.3 萬步）'
+    ];
+
+    // ==================== State ====================
+    let activeDay = 1;
+    let activeMapDay = 'all';
+    let mapMode = 'street'; // 'street' | 'svg'
+    let focusBusanOnly = true; // when activeMapDay === 'all', focus Busan metro by default (toggleable to include Daegu)
+    let selectedStopKey = '1-1';
+    let userGpsPos = null;
+    let checkState = {};
+    let savedHotelKr = '';
+    let savedHotelZh = '去西面飯店';
+
+    // Slippy Street Map Viewport State
+    const streetView = {
+      lat: 35.153,
+      lng: 129.095,
+      zoom: 12,
+      dragging: false,
+      startX: 0,
+      startY: 0,
+      startCenterPx: null,
+      pinchStartDist: 0,
+      pinchStartZoom: 12,
+      eventsBound: false
+    };
+
+    // Offline Tile Downloader State
+    const tileDlState = {
+      running: false,
+      abort: false,
+      total: 0,
+      cachedCount: 0
+    };
+    const blobTileUrlCache = new Map();
+
+    try {
+      checkState = JSON.parse(localStorage.getItem('busan_offline_checks') || '{}');
+      savedHotelKr = localStorage.getItem('busan_offline_hotel_kr') || '';
+      savedHotelZh = localStorage.getItem('busan_offline_hotel_zh') || '去西面飯店';
+    } catch (e) {}
+
+    // ==================== Web Mercator Math ====================
+    function projectMercator(lat, lng, zoom) {
+      const world = 256 * Math.pow(2, zoom);
+      const x = ((lng + 180) / 360) * world;
+      const sinLat = Math.sin(Math.max(-85, Math.min(85, lat)) * Math.PI / 180);
+      const y = (0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI)) * world;
+      return { x, y };
+    }
+
+    function unprojectMercator(x, y, zoom) {
+      const world = 256 * Math.pow(2, zoom);
+      const lng = (x / world) * 360 - 180;
+      const n = Math.PI - (2 * Math.PI * y) / world;
+      const lat = (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+      return {
+        lat: Math.max(-85, Math.min(85, lat)),
+        lng: Math.max(-180, Math.min(180, lng))
+      };
+    }
+
+    function latLngToTileXY(lat, lng, z) {
+      const n = Math.pow(2, z);
+      const x = Math.floor(((lng + 180) / 360) * n);
+      const rad = lat * Math.PI / 180;
+      const y = Math.floor(((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * n);
+      return { x: Math.max(0, Math.min(n - 1, x)), y: Math.max(0, Math.min(n - 1, y)) };
+    }
+
+    function tileUrl(z, x, y) {
+      return `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
+    }
+
+    // Build deterministic offline tile list covering Daegu-Busan overview (z8-10), Busan metro + Palgongsan (z11-13), and street-level stops (z14-16)
+    function buildOfflineTilePack() {
+      const set = new Set();
+      const addTile = (z, x, y) => {
+        const max = Math.pow(2, z);
+        if (x >= 0 && x < max && y >= 0 && y < max) {
+          set.add(tileUrl(z, x, y));
+        }
+      };
+
+      // 1) Regional overview z=8..10 (Daegu Palgongsan down to Busan)
+      [8, 9, 10].forEach(z => {
+        const p1 = latLngToTileXY(36.05, 128.60, z);
+        const p2 = latLngToTileXY(35.05, 129.26, z);
+        for (let x = p1.x; x <= p2.x; x++) {
+          for (let y = p1.y; y <= p2.y; y++) addTile(z, x, y);
+        }
+      });
+
+      // 2) Entire Busan metro corridor + Palgongsan area z=11..13
+      [11, 12, 13].forEach(z => {
+        const b1 = latLngToTileXY(35.21, 128.91, z);
+        const b2 = latLngToTileXY(35.08, 129.23, z);
+        for (let x = b1.x; x <= b2.x; x++) {
+          for (let y = b1.y; y <= b2.y; y++) addTile(z, x, y);
+        }
+        const pg = latLngToTileXY(35.99088, 128.69482, z);
+        for (let dx = -1; dx <= 1; dx++) {
+          for (let dy = -1; dy <= 1; dy++) addTile(z, pg.x + dx, pg.y + dy);
+        }
+      });
+
+      // 3) Street & alley detail around every unique stop z=14, 15, 16
+      const uniqueStops = getAllUniqueStops();
+      [14, 15, 16].forEach(z => {
+        uniqueStops.forEach(s => {
+          const t = latLngToTileXY(s.lat, s.lng, z);
+          for (let dx = -1; dx <= 1; dx++) {
+            for (let dy = -1; dy <= 1; dy++) addTile(z, t.x + dx, t.y + dy);
+          }
+        });
+      });
+
+      return Array.from(set);
+    }
+
+    function getAllUniqueStops() {
+      const seen = new Set();
+      const list = [];
+      [1, 2, 3, 4, 5].forEach(d => {
+        SVG_STOPS[d].forEach((s, idx) => {
+          const k = `${s.lat.toFixed(4)},${s.lng.toFixed(4)}`;
+          if (!seen.has(k)) {
+            seen.add(k);
+            list.push({ ...s, day: d, idx, key: `${d}-${idx}` });
+          }
+        });
+      });
+      return list;
+    }
+
+    function getVisibleStopEntries() {
+      const daysToShow = activeMapDay === 'all' ? [1, 2, 3, 4, 5] : [Number(activeMapDay)];
+      const entries = [];
+      daysToShow.forEach(dNum => {
+        SVG_STOPS[dNum].forEach((s, idx) => {
+          entries.push({
+            day: dNum,
+            idx,
+            num: idx + 1,
+            key: `${dNum}-${idx}`,
+            color: ROUTE_COLORS[dNum],
+            stop: s
+          });
+        });
+      });
+      return entries;
+    }
+
+    // ==================== Navigation ====================
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-panel').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + tab).classList.add('active');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+      });
+
+      document.getElementById('top-day-bar').classList.toggle('hidden', tab !== 'plan');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      if (tab === 'map') {
+        requestAnimationFrame(() => {
+          fitStreetMapToSelection();
+          refreshTileCacheStatus();
+        });
+      }
+    }
+
+    function jumpToOfflineDownload() {
+      switchTab('map');
+      const hub = document.getElementById('offline-hub-card');
+      if (hub) hub.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function goToDay(dayNum) {
+      activeDay = dayNum;
+      document.querySelectorAll('.day-pill-btn').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.day) === dayNum);
+      });
+      renderDay();
+      switchTab('plan');
+    }
+
+    function openMapForDay(dayNum) {
+      switchTab('map');
+      selectMapDay(dayNum);
+    }
+
+    // ==================== Render Tab 1 ====================
+    function renderDay() {
+      const d = DAYS.find(x => x.day === activeDay);
+      const html = `
+        <div class="section-head">
+          <h2 class="section-title">${d.title}</h2>
+          <button class="link-chip" onclick="openMapForDay(${d.day})">看這天地圖 →</button>
+        </div>
+
+        <div class="summary-card">
+          <div class="summary-row">
+            <span class="summary-icon">🌡️</span>
+            <div>
+              <div class="summary-label">當日天氣與體感溫度</div>
+              <div class="summary-val">${d.weather}</div>
+            </div>
+          </div>
+          <div class="summary-row">
+            <span class="summary-icon">🧅</span>
+            <div>
+              <div class="summary-label">洋蔥式穿搭建議</div>
+              <div class="summary-val">${d.wear}</div>
+            </div>
+          </div>
+          <div class="summary-row">
+            <span class="summary-icon">${d.warn ? '🔥' : '👟'}</span>
+            <div>
+              <div class="summary-label">預估步行步數</div>
+              <div class="summary-val ${d.warn ? 'warn' : ''}">${d.steps}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stack">
+          ${d.items.map(it => `
+            <div class="timeline-item">
+              <span class="time-badge">${it.time}</span>
+              <div>
+                <div class="timeline-text">${it.text}</div>
+                ${it.badge ? `<span class="note-pill">📌 ${it.badge}</span>` : ''}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+      document.getElementById('day-content').innerHTML = html;
+    }
+
+    // ==================== Render Tab 2 (Street Map + SVG Map + Offline Hub) ====================
+    function setMapMode(mode) {
+      mapMode = mode;
+      document.getElementById('mode-btn-street').classList.toggle('active', mode === 'street');
+      document.getElementById('mode-btn-svg').classList.toggle('active', mode === 'svg');
+      document.getElementById('street-map-shell').style.display = mode === 'street' ? 'block' : 'none';
+      document.getElementById('svg-map-shell').style.display = mode === 'svg' ? 'block' : 'none';
+      if (mode === 'street') {
+        requestAnimationFrame(() => fitStreetMapToSelection());
+      } else {
+        renderOfflineMap();
+      }
+    }
+
+    function selectMapDay(dayVal) {
+      activeMapDay = dayVal;
+      const entries = getVisibleStopEntries();
+      selectedStopKey = entries.length ? entries[0].key : null;
+
+      if (String(dayVal) === '3') {
+        focusBusanOnly = false; // Day 3 goes to Daegu Palgongsan
+      } else if (String(dayVal) === 'all') {
+        focusBusanOnly = true;
+      }
+
+      document.querySelectorAll('.map-pill').forEach(btn => {
+        btn.classList.toggle('active', String(btn.dataset.mapday) === String(dayVal));
+      });
+
+      fitStreetMapToSelection();
+      renderOfflineMap();
+    }
+
+    function toggleBusanScope() {
+      focusBusanOnly = !focusBusanOnly;
+      fitStreetMapToSelection();
+    }
+
+    function selectStop(key, panMap = true) {
+      selectedStopKey = key;
+      if (panMap && mapMode === 'street') {
+        const [dStr, iStr] = key.split('-');
+        const s = SVG_STOPS[Number(dStr)] && SVG_STOPS[Number(dStr)][Number(iStr)];
+        if (s) {
+          streetView.lat = s.lat;
+          streetView.lng = s.lng;
+          if (streetView.zoom < 14) streetView.zoom = 15;
+          renderStreetMapCanvas();
+        }
+      }
+      renderOfflineMap();
+    }
+
+    function fitStreetMapToSelection() {
+      const vp = document.getElementById('street-viewport');
+      const W = (vp && vp.clientWidth) ? vp.clientWidth : 360;
+      const H = (vp && vp.clientHeight) ? vp.clientHeight : 380;
+
+      let entries = getVisibleStopEntries();
+      const hasDaegu = entries.some(e => e.stop.isDaegu);
+      const scopeBtn = document.getElementById('btn-scope-toggle');
+
+      if (hasDaegu && (activeMapDay === 'all' || Number(activeMapDay) === 3)) {
+        scopeBtn.style.display = 'inline-flex';
+        scopeBtn.textContent = focusBusanOnly ? '🌏 顯示含大邱八公山' : '🔍 聚焦釜山市區';
+        if (focusBusanOnly) {
+          const busanOnly = entries.filter(e => !e.stop.isDaegu);
+          if (busanOnly.length) entries = busanOnly;
+        }
+      } else {
+        scopeBtn.style.display = 'none';
+      }
+
+      if (!entries.length) return;
+
+      let minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
+      entries.forEach(({ stop }) => {
+        if (stop.lat < minLat) minLat = stop.lat;
+        if (stop.lat > maxLat) maxLat = stop.lat;
+        if (stop.lng < minLng) minLng = stop.lng;
+        if (stop.lng > maxLng) maxLng = stop.lng;
+      });
+
+      streetView.lat = (minLat + maxLat) / 2;
+      streetView.lng = (minLng + maxLng) / 2;
+
+      let bestZ = 15;
+      for (let z = 16; z >= 8; z--) {
+        const p1 = projectMercator(maxLat, minLng, z);
+        const p2 = projectMercator(minLat, maxLng, z);
+        if (Math.abs(p2.x - p1.x) <= W - 84 && Math.abs(p2.y - p1.y) <= H - 96) {
+          bestZ = z;
+          break;
+        }
+        bestZ = z;
+      }
+      streetView.zoom = bestZ;
+      renderStreetMapCanvas();
+      renderStopInspector();
+    }
+
+    function zoomStreetMap(delta) {
+      streetView.zoom = Math.max(8, Math.min(16, streetView.zoom + delta));
+      renderStreetMapCanvas();
+    }
+
+    // Hydrate tile <img> directly from CacheStorage when offline or before Service Worker takes control
+    async function hydrateTileFromCache(imgEl, url) {
+      if (!('caches' in window)) {
+        imgEl.style.display = 'none';
+        return;
+      }
+      try {
+        if (blobTileUrlCache.has(url)) {
+          imgEl.src = blobTileUrlCache.get(url);
+          return;
+        }
+        const cache = await caches.open(TILE_CACHE_NAME);
+        const match = await cache.match(url);
+        if (match) {
+          const blob = await match.blob();
+          const objUrl = URL.createObjectURL(blob);
+          blobTileUrlCache.set(url, objUrl);
+          imgEl.src = objUrl;
+          return;
+        }
+      } catch (_) {}
+      imgEl.style.display = 'none';
+    }
+
+    function renderStreetMapCanvas() {
+      const vp = document.getElementById('street-viewport');
+      if (!vp) return;
+      const W = vp.clientWidth || 360;
+      const H = vp.clientHeight || 380;
+      const z = streetView.zoom;
+      const centerPx = projectMercator(streetView.lat, streetView.lng, z);
+      const leftX = centerPx.x - W / 2;
+      const topY = centerPx.y - H / 2;
+
+      document.getElementById('street-map-title').textContent = MAP_TITLES[activeMapDay];
+
+      // 1) Offline Coordinate Grid + Landmark Watermarks (always visible if uncached tiles are panned)
+      const landmarks = [
+        { name: '✈️ 金海國際機場', lat: 35.1795, lng: 128.9381 },
+        { name: '🚇 西面中心商圈', lat: 35.1578, lng: 129.0592 },
+        { name: '🦀 南浦洞・札嘎其', lat: 35.0980, lng: 129.0325 },
+        { name: '🌉 廣安里海水浴場', lat: 35.1532, lng: 129.1186 },
+        { name: '🏖️ 海雲台・尾浦', lat: 35.1592, lng: 129.1680 },
+        { name: '🗼 青沙浦燈塔', lat: 35.1612, lng: 129.1914 },
+        { name: '🎢 機張斜坡滑車', lat: 35.1830, lng: 129.2092 },
+        { name: '🍁 大邱八公山', lat: 35.9909, lng: 128.6948 }
+      ];
+      const wmHtml = landmarks.map(lm => {
+        const p = projectMercator(lm.lat, lm.lng, z);
+        const sx = p.x - leftX, sy = p.y - topY;
+        if (sx < -90 || sx > W + 90 || sy < -30 || sy > H + 30) return '';
+        return `<div style="position:absolute;left:${sx.toFixed(1)}px;top:${sy.toFixed(1)}px;transform:translate(-50%,-50%);font-size:12px;font-weight:800;color:rgba(30,58,138,0.34);white-space:nowrap;">${lm.name}</div>`;
+      }).join('');
+
+      document.getElementById('offline-grid-layer').innerHTML = `
+        <svg width="100%" height="100%" style="position:absolute;inset:0;background:#ECF4FF;">
+          <defs>
+            <pattern id="busanGeoGrid" width="48" height="48" patternUnits="userSpaceOnUse">
+              <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#CFE0F5" stroke-width="1"/>
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#busanGeoGrid)"/>
+          <text x="12" y="22" fill="#475569" font-size="11.5" font-weight="800">⬆ N 北（離線座標投影保底）</text>
+        </svg>
+        ${wmHtml}
+      `;
+
+      // 2) OpenStreetMap Slippy Tiles (CORS-enabled + CacheStorage fallback)
+      const maxTile = Math.pow(2, z);
+      const minTx = Math.floor(leftX / 256);
+      const maxTx = Math.floor((leftX + W) / 256);
+      const minTy = Math.max(0, Math.floor(topY / 256));
+      const maxTy = Math.min(maxTile - 1, Math.floor((topY + H) / 256));
+
+      const tileLayer = document.getElementById('tile-layer');
+      const frag = document.createDocumentFragment();
+      const offlineNow = !navigator.onLine;
+
+      for (let tx = minTx; tx <= maxTx; tx++) {
+        for (let ty = minTy; ty <= maxTy; ty++) {
+          const wrappedTx = ((tx % maxTile) + maxTile) % maxTile;
+          const px = Math.round(tx * 256 - leftX);
+          const py = Math.round(ty * 256 - topY);
+          const url = tileUrl(z, wrappedTx, ty);
+
+          const img = document.createElement('img');
+          img.className = 'map-tile';
+          img.alt = '';
+          img.crossOrigin = 'anonymous';
+          img.style.left = px + 'px';
+          img.style.top = py + 'px';
+
+          if (blobTileUrlCache.has(url)) {
+            img.src = blobTileUrlCache.get(url);
+          } else if (offlineNow && !(navigator.serviceWorker && navigator.serviceWorker.controller)) {
+            hydrateTileFromCache(img, url);
+          } else {
+            img.src = url;
+            img.onerror = () => hydrateTileFromCache(img, url);
+          }
+          frag.appendChild(img);
+        }
+      }
+      tileLayer.innerHTML = '';
+      tileLayer.appendChild(frag);
+
+      // 3) Vector Route Polylines & Direction Arrows
+      const daysToShow = activeMapDay === 'all' ? [1, 2, 3, 4, 5] : [Number(activeMapDay)];
+      let vectorSvg = '';
+      let pinsHtml = '';
+
+      const placedLabels = [];
+      daysToShow.forEach(dNum => {
+        const stops = SVG_STOPS[dNum];
+        const color = ROUTE_COLORS[dNum];
+        const pts = stops.map(s => {
+          const p = projectMercator(s.lat, s.lng, z);
+          return { x: p.x - leftX, y: p.y - topY, stop: s };
+        });
+
+        const polyStr = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+        const dash = dNum === 3 ? '9,6' : '7,4';
+        vectorSvg += `
+          <polyline points="${polyStr}" fill="none" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.9" />
+          <polyline points="${polyStr}" fill="none" stroke="${color}" stroke-width="3.8" stroke-dasharray="${dash}" stroke-linecap="round" stroke-linejoin="round" />
+        `;
+
+        for (let i = 0; i < pts.length - 1; i++) {
+          const a = pts[i], b = pts[i + 1];
+          const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+          const dx = b.x - a.x, dy = b.y - a.y;
+          if (Math.hypot(dx, dy) > 42 && mx > -20 && mx < W + 20 && my > -20 && my < H + 20) {
+            const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+            vectorSvg += `<polygon points="-5,-4 6,0 -5,4" fill="${color}" stroke="#FFFFFF" stroke-width="1" transform="translate(${mx.toFixed(1)},${my.toFixed(1)}) rotate(${angle.toFixed(1)})" />`;
+          }
+        }
+
+        pts.forEach((p, idx) => {
+          if (p.x < -60 || p.x > W + 60 || p.y < -60 || p.y > H + 60) return;
+          const key = `${dNum}-${idx}`;
+          const isSel = selectedStopKey === key;
+          const badgeLabel = activeMapDay === 'all' ? `D${dNum}-${idx + 1}` : `${idx + 1}`;
+
+          // Collision-aware label placement (try below +16px, then above -37px)
+          const estW = p.stop.short.length * 13 + 14;
+          let labelHtml = '';
+          for (const yOff of [16, -37]) {
+            const lx = p.x, ly = p.y + yOff + 10;
+            const hit = !isSel && placedLabels.some(b => Math.abs(b.x - lx) < (b.w + estW) / 2 + 4 && Math.abs(b.y - ly) < 22);
+            if (!hit) {
+              placedLabels.push({ x: lx, y: ly, w: estW });
+              const zStyle = isSel ? 'z-index:15;border-color:#1D4ED8;' : '';
+              labelHtml = `<div class="route-pin-label" style="left:${p.x.toFixed(1)}px;top:${p.y.toFixed(1)}px;transform:translate(-50%, ${yOff}px);${zStyle}">${p.stop.short}</div>`;
+              break;
+            }
+          }
+
+          pinsHtml += `
+            <button type="button" class="route-pin-btn ${isSel ? 'selected' : ''}"
+              style="left:${p.x.toFixed(1)}px;top:${p.y.toFixed(1)}px;background:${color};"
+              onclick="event.stopPropagation();selectStop('${key}', false)">${badgeLabel}</button>
+            ${labelHtml}
+          `;
+        });
+      });
+
+      document.getElementById('vector-layer').innerHTML = vectorSvg;
+
+      // 4) User Real-Time GPS Blue Dot
+      if (userGpsPos) {
+        const up = projectMercator(userGpsPos.lat, userGpsPos.lng, z);
+        const ux = up.x - leftX, uy = up.y - topY;
+        if (ux > -40 && ux < W + 40 && uy > -40 && uy < H + 40) {
+          pinsHtml += `<div class="user-gps-dot" style="left:${ux.toFixed(1)}px;top:${uy.toFixed(1)}px;" title="我的即時位置"></div>`;
+        }
+      }
+      document.getElementById('pin-layer').innerHTML = pinsHtml;
+
+      // 5) Scale Bar
+      const metersPerPx = (156543.03392 * Math.cos(streetView.lat * Math.PI / 180)) / Math.pow(2, z);
+      const barMeters = metersPerPx * 80;
+      document.getElementById('map-scale-pill').textContent =
+        barMeters >= 1000
+          ? `Z${z}｜80px ≈ ${(barMeters / 1000).toFixed(1)} km`
+          : `Z${z}｜80px ≈ ${Math.max(10, Math.round(barMeters / 10) * 10)} m`;
+
+      initStreetMapGestures();
+    }
+
+    function initStreetMapGestures() {
+      if (streetView.eventsBound) return;
+      const vp = document.getElementById('street-viewport');
+      if (!vp) return;
+      streetView.eventsBound = true;
+
+      const activePointers = new Map();
+
+      vp.addEventListener('pointerdown', e => {
+        if (e.target.closest('button')) return;
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        try { vp.setPointerCapture(e.pointerId); } catch (_) {}
+
+        if (activePointers.size === 1) {
+          streetView.dragging = true;
+          streetView.startX = e.clientX;
+          streetView.startY = e.clientY;
+          streetView.startCenterPx = projectMercator(streetView.lat, streetView.lng, streetView.zoom);
+        } else if (activePointers.size === 2) {
+          streetView.dragging = false;
+          const pts = Array.from(activePointers.values());
+          streetView.pinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          streetView.pinchStartZoom = streetView.zoom;
+        }
+      });
+
+      vp.addEventListener('pointermove', e => {
+        if (!activePointers.has(e.pointerId)) return;
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (activePointers.size === 2 && streetView.pinchStartDist > 20) {
+          const pts = Array.from(activePointers.values());
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          const ratio = dist / streetView.pinchStartDist;
+          const targetZoom = Math.max(8, Math.min(16, Math.round(streetView.pinchStartZoom + Math.log2(ratio))));
+          if (targetZoom !== streetView.zoom) {
+            streetView.zoom = targetZoom;
+            renderStreetMapCanvas();
+          }
+          return;
+        }
+
+        if (streetView.dragging && streetView.startCenterPx && activePointers.size === 1) {
+          const dx = e.clientX - streetView.startX;
+          const dy = e.clientY - streetView.startY;
+          const next = unprojectMercator(streetView.startCenterPx.x - dx, streetView.startCenterPx.y - dy, streetView.zoom);
+          streetView.lat = next.lat;
+          streetView.lng = next.lng;
+          renderStreetMapCanvas();
+        }
+      });
+
+      const endPtr = e => {
+        activePointers.delete(e.pointerId);
+        if (activePointers.size === 0) streetView.dragging = false;
+      };
+      vp.addEventListener('pointerup', endPtr);
+      vp.addEventListener('pointercancel', endPtr);
+
+      vp.addEventListener('wheel', e => {
+        e.preventDefault();
+        zoomStreetMap(e.deltaY < 0 ? 1 : -1);
+      }, { passive: false });
+    }
+
+    function renderStopInspector() {
+      const box = document.getElementById('stop-inspector');
+      if (!box) return;
+      const entries = getVisibleStopEntries();
+      if (!entries.length) {
+        box.innerHTML = '';
+        return;
+      }
+      let curIdx = entries.findIndex(e => e.key === selectedStopKey);
+      if (curIdx < 0) curIdx = 0;
+      const cur = entries[curIdx];
+      const s = cur.stop;
+
+      let distBadge = '';
+      if (userGpsPos) {
+        const d = haversineMeters(userGpsPos.lat, userGpsPos.lng, s.lat, s.lng);
+        const dir = bearingText(userGpsPos.lat, userGpsPos.lng, s.lat, s.lng);
+        distBadge = `<span style="background:#ECFDF5;color:#047857;border:1px solid #A7F3D0;padding:3px 9px;border-radius:999px;font-size:0.74rem;font-weight:800;">📡 距你 ${dir} ${formatDist(d)}</span>`;
+      }
+
+      const naverUrl = `https://map.naver.com/p/search/${encodeURIComponent(s.kr)}`;
+      const googleUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.kr + ' ' + s.addr)}`;
+      const safeKr = s.kr.replace(/'/g, "\\'");
+      const safeZh = ('去 ' + s.name).replace(/'/g, "\\'");
+
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span class="time-badge" style="background:${cur.color};">D${cur.day} 第 ${cur.num} 站</span>
+            ${distBadge}
+          </div>
+          <div style="display:flex;gap:6px;">
+            ${curIdx > 0 ? `<button class="export-sub-btn" style="padding:4px 10px;" onclick="selectStop('${entries[curIdx - 1].key}', true)">◀ 上站</button>` : ''}
+            ${curIdx < entries.length - 1 ? `<button class="export-sub-btn" style="padding:4px 10px;" onclick="selectStop('${entries[curIdx + 1].key}', true)">下站 ▶</button>` : ''}
+          </div>
+        </div>
+        <div style="font-weight:900;font-size:0.98rem;color:var(--text);">${s.name} <span style="color:var(--text-muted);font-size:0.84rem;">(${s.kr})</span></div>
+        <div style="font-size:0.8rem;color:#475569;margin-top:2px;">📍 ${s.addr}｜${s.info}</div>
+        <div class="stop-actions">
+          <button class="ext-btn ext-taxi" onclick="openModal('${safeKr}', '${safeZh}')">🚕 給司機看韓文</button>
+          <a class="ext-btn ext-naver" href="${naverUrl}" target="_blank" rel="noopener">📍 NAVER Map</a>
+          <a class="ext-btn ext-google" href="${googleUrl}" target="_blank" rel="noopener">🌐 Google Map</a>
+        </div>
+      `;
+    }
+
+    function renderOfflineMap() {
+      const daysToShow = activeMapDay === 'all' ? [1, 2, 3, 4, 5] : [Number(activeMapDay)];
+      document.getElementById('map-list-title').textContent = MAP_TITLES[activeMapDay];
+
+      let pathsSvg = '';
+      let pinsSvg = '';
+      let cardsHtml = '';
+
+      daysToShow.forEach(dNum => {
+        const stops = SVG_STOPS[dNum];
+        const color = ROUTE_COLORS[dNum];
+        const pointsStr = stops.map(s => `${s.x},${s.y}`).join(' ');
+        const dash = dNum === 3 ? 'stroke-dasharray="9 7"' : '';
+
+        pathsSvg += `<polyline points="${pointsStr}" fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity="0.88" ${dash} />`;
+
+        stops.forEach((s, idx) => {
+          const num = idx + 1;
+          const key = `${dNum}-${idx}`;
+          const isSel = selectedStopKey === key;
+          const r = isSel ? 15 : 12;
+
+          pinsSvg += `
+            <g class="map-pin" onclick="selectStop('${key}', true)">
+              ${isSel ? `<circle cx="${s.x}" cy="${s.y}" r="21" fill="${color}" opacity="0.24" />` : ''}
+              <circle cx="${s.x}" cy="${s.y}" r="${r}" fill="${color}" stroke="#FFFFFF" stroke-width="2.5" />
+              <text x="${s.x}" y="${s.y + 4}" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="900">${num}</text>
+            </g>
+          `;
+
+          const naverUrl = `https://map.naver.com/p/search/${encodeURIComponent(s.kr)}`;
+          const googleUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.kr + ' ' + s.addr)}`;
+          const safeKr = s.kr.replace(/'/g, "\\'");
+          const safeZh = ('去 ' + s.name).replace(/'/g, "\\'");
+
+          let distText = '';
+          if (userGpsPos) {
+            const d = haversineMeters(userGpsPos.lat, userGpsPos.lng, s.lat, s.lng);
+            distText = `<div style="font-size:0.75rem;font-weight:800;color:var(--green);margin-top:3px;">📡 距離目前位置：${bearingText(userGpsPos.lat, userGpsPos.lng, s.lat, s.lng)} ${formatDist(d)}</div>`;
+          }
+
+          cardsHtml += `
+            <div class="stop-card ${isSel ? 'selected' : ''}" data-stopkey="${key}" onclick="selectStop('${key}', true)">
+              <div class="stop-head">
+                <span class="stop-num" style="background:${color}">${num}</span>
+                <div>
+                  <div class="stop-name">D${dNum}・${s.name}</div>
+                  <div class="stop-kr">${s.kr}｜${s.addr}</div>
+                  <div class="stop-info">${s.info}</div>
+                  ${distText}
+                </div>
+              </div>
+              <div class="stop-actions" onclick="event.stopPropagation()">
+                <button class="ext-btn ext-taxi" onclick="openModal('${safeKr}', '${safeZh}')">🚕 司機卡</button>
+                <a class="ext-btn ext-naver" href="${naverUrl}" target="_blank" rel="noopener">📍 NAVER</a>
+                <a class="ext-btn ext-google" href="${googleUrl}" target="_blank" rel="noopener">🌐 Google</a>
+              </div>
+            </div>
+          `;
+        });
+      });
+
+      const svg = `
+        <svg viewBox="0 0 600 410" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="釜山與大邱離線路線示意圖">
+          <rect width="600" height="410" fill="#DBEAFE" />
+          <path d="M 0,0 L 540,0 L 532,65 L 550,145 L 538,225 L 520,268 L 490,295 L 435,298 L 385,305 L 335,315 L 295,358 L 255,375 L 205,365 L 175,330 L 142,300 L 90,285 L 0,275 Z"
+                fill="#FAF9F6" stroke="#94A3B8" stroke-width="2" />
+          <text x="205" y="42" text-anchor="middle" fill="#64748B" font-size="13" font-weight="800">大邱（八公山）</text>
+          <text x="255" y="240" text-anchor="middle" fill="#64748B" font-size="12" font-weight="800">西面中心</text>
+          <text x="115" y="228" text-anchor="middle" fill="#64748B" font-size="11" font-weight="700">金海機場</text>
+          <text x="242" y="392" text-anchor="middle" fill="#64748B" font-size="11" font-weight="700">南浦洞 / 新東亞</text>
+          <text x="368" y="328" text-anchor="middle" fill="#64748B" font-size="11" font-weight="700">廣安里</text>
+          <text x="480" y="322" text-anchor="middle" fill="#64748B" font-size="11" font-weight="700">海雲台 / 青沙浦</text>
+          <text x="530" y="195" text-anchor="middle" fill="#64748B" font-size="11" font-weight="700">機張滑車</text>
+          <text x="470" y="382" text-anchor="middle" fill="#3B82F6" font-size="12" font-weight="700" opacity="0.65">東海 / 南海</text>
+          <line x1="255" y1="262" x2="205" y2="68" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="4 6" />
+          ${pathsSvg}
+          ${pinsSvg}
+        </svg>
+      `;
+
+      document.getElementById('svg-map-container').innerHTML = svg;
+      document.getElementById('map-stops-list').innerHTML = cardsHtml;
+      renderStopInspector();
+      if (mapMode === 'street') renderStreetMapCanvas();
+    }
+
+    // ==================== One-Click Offline Street Tile Downloader ====================
+    async function refreshTileCacheStatus() {
+      const badge = document.getElementById('tile-cache-badge');
+      const hubCard = document.getElementById('offline-hub-card');
+      const btn = document.getElementById('btn-download-tiles');
+      const netBadge = document.getElementById('net-status-badge');
+
+      const pack = buildOfflineTilePack();
+      tileDlState.total = pack.length;
+
+      if (!('caches' in window)) {
+        badge.textContent = '瀏覽器不支援圖磚快取';
+        return;
+      }
+
+      try {
+        const cache = await caches.open(TILE_CACHE_NAME);
+        const keys = await cache.keys();
+        const cachedSet = new Set(keys.map(req => req.url));
+        let hit = 0;
+        pack.forEach(u => { if (cachedSet.has(u)) hit++; });
+        tileDlState.cachedCount = hit;
+
+        const isFull = hit >= pack.length;
+        badge.textContent = isFull
+          ? `✅ 已快取 ${hit} / ${pack.length} 張（100% 離線就緒）`
+          : `已快取 ${hit} / ${pack.length} 張圖磚`;
+        badge.classList.toggle('ok', isFull);
+        hubCard.classList.toggle('ready', isFull);
+
+        if (!tileDlState.running) {
+          if (isFull) {
+            btn.className = 'dl-main-btn done';
+            btn.textContent = '✅ 離線街道地圖已下載完成（點擊可重新檢查／補齊）';
+          } else if (hit > 0) {
+            btn.className = 'dl-main-btn';
+            btn.textContent = `⬇️ 繼續下載剩餘離線地圖（尚餘 ${pack.length - hit} 張）`;
+          } else {
+            btn.className = 'dl-main-btn';
+            btn.textContent = `⬇️ 一鍵下載離線街道地圖（共 ${pack.length} 張／約 7 MB）`;
+          }
+        }
+
+        if (!navigator.onLine) {
+          netBadge.textContent = hit > 0 ? `🟠 離線模式（已備 ${hit} 圖磚）` : '🟠 離線模式（SVG可用）';
+        } else {
+          netBadge.textContent = isFull ? '🟢 離線地圖已就緒' : '🟢 離線可用';
+        }
+      } catch (e) {
+        badge.textContent = '快取狀態讀取失敗';
+      }
+    }
+
+    async function startOrStopTileDownload() {
+      const btn = document.getElementById('btn-download-tiles');
+      const badge = document.getElementById('tile-cache-badge');
+
+      if (tileDlState.running) {
+        tileDlState.abort = true;
+        btn.textContent = '⏳ 正在暫停並儲存已下載圖磚...';
+        showToast('已暫停下載，下次點擊可續傳');
+        return;
+      }
+
+      if (!navigator.onLine) {
+        showToast('目前無網路連線，請於連網狀態下載圖資');
+        return;
+      }
+
+      if (!('caches' in window)) {
+        showToast('此環境不支援 Cache Storage，請改用 PNG 或 HTML 下載');
+        return;
+      }
+
+      const pack = buildOfflineTilePack();
+      tileDlState.running = true;
+      tileDlState.abort = false;
+      tileDlState.total = pack.length;
+
+      const wrap = document.getElementById('dl-progress-wrap');
+      const bar = document.getElementById('dl-bar-fill');
+      const txt = document.getElementById('dl-progress-text');
+      const pctEl = document.getElementById('dl-progress-pct');
+
+      wrap.classList.add('visible');
+      btn.className = 'dl-main-btn downloading';
+      btn.textContent = '⏸️ 正在下載離線街道圖資...（點擊可暫停）';
+
+      try {
+        const cache = await caches.open(TILE_CACHE_NAME);
+        const existingKeys = await cache.keys();
+        const cachedSet = new Set(existingKeys.map(r => r.url));
+
+        let done = 0;
+        let failed = 0;
+        const todo = [];
+
+        for (const url of pack) {
+          if (cachedSet.has(url)) done++;
+          else todo.push(url);
+        }
+
+        const updateUi = () => {
+          const pct = Math.round((done / pack.length) * 100);
+          bar.style.width = pct + '%';
+          pctEl.textContent = pct + '%';
+          txt.textContent = `已儲存 ${done} / ${pack.length} 張街道圖磚` + (failed ? `（略過 ${failed}）` : '');
+          if (badge) badge.textContent = `已快取 ${done} / ${pack.length} 張圖磚`;
+        };
+        updateUi();
+
+        // Throttled 4-worker pool to respect tile server fair-use limits
+        let cursor = 0;
+        const CONCURRENCY = 4;
+
+        async function worker() {
+          while (cursor < todo.length && !tileDlState.abort) {
+            const idx = cursor++;
+            const url = todo[idx];
+            try {
+              const res = await fetch(url, { mode: 'cors', credentials: 'omit' });
+              if (res && res.ok) {
+                await cache.put(url, res.clone());
+                done++;
+              } else {
+                failed++;
+              }
+            } catch (_) {
+              failed++;
+            }
+            updateUi();
+            // Gentle 35ms pacing per worker
+            await new Promise(r => setTimeout(r, 35));
+          }
+        }
+
+        await Promise.all(Array.from({ length: CONCURRENCY }, () => worker()));
+
+        tileDlState.running = false;
+        await refreshTileCacheStatus();
+        renderStreetMapCanvas();
+
+        if (tileDlState.abort) {
+          txt.textContent = `已暫停（目前已快取 ${done} / ${pack.length} 張）`;
+        } else if (failed === 0) {
+          showToast('🎉 離線街道地圖下載完成！無網路也能縮放街道');
+        } else {
+          showToast(`已完成下載（成功 ${done} 張，${failed} 張可再點一次補齊）`);
+        }
+      } catch (err) {
+        tileDlState.running = false;
+        await refreshTileCacheStatus();
+        showToast('下載過程發生錯誤，請稍後重試');
+      }
+    }
+
+    async function clearOfflineTileCache() {
+      if (!('caches' in window)) return;
+      try {
+        await caches.delete(TILE_CACHE_NAME);
+        blobTileUrlCache.forEach(u => URL.revokeObjectURL(u));
+        blobTileUrlCache.clear();
+        document.getElementById('dl-progress-wrap').classList.remove('visible');
+        await refreshTileCacheStatus();
+        showToast('已清除離線地圖圖磚快取');
+      } catch (_) {}
+    }
+
+    // ==================== Export 1: High-Res Offline Route PNG Poster ====================
+    async function exportRoutePng() {
+      showToast('正在產生高畫質 PNG 路線圖卡...');
+      const entries = getVisibleStopEntries();
+      const titleText = MAP_TITLES[activeMapDay];
+
+      const W = 1200;
+      const mapH = 660;
+      const rowH = 64;
+      const headerH = 120;
+      const footerH = 56;
+      const listH = Math.max(1, entries.length) * rowH + 40;
+      const H = headerH + mapH + listH + footerH;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      // Background
+      ctx.fillStyle = '#FAF9F6';
+      ctx.fillRect(0, 0, W, H);
+
+      // Top Header Banner
+      ctx.fillStyle = '#1D4ED8';
+      ctx.fillRect(0, 0, W, headerH);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '900 36px -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif';
+      ctx.fillText('釜山秋季漫遊 5 日隨身手冊｜離線路線圖卡', 36, 54);
+      ctx.fillStyle = '#DBEAFE';
+      ctx.font = '700 24px -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif';
+      ctx.fillText(`${titleText}（2027/10/27 – 10/31）`, 36, 94);
+
+      // Determine map bounding box for canvas
+      let fitEntries = entries;
+      if (activeMapDay === 'all' && focusBusanOnly) {
+        const bOnly = entries.filter(e => !e.stop.isDaegu);
+        if (bOnly.length) fitEntries = bOnly;
+      }
+      let minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
+      fitEntries.forEach(({ stop }) => {
+        if (stop.lat < minLat) minLat = stop.lat;
+        if (stop.lat > maxLat) maxLat = stop.lat;
+        if (stop.lng < minLng) minLng = stop.lng;
+        if (stop.lng > maxLng) maxLng = stop.lng;
+      });
+      const cLat = (minLat + maxLat) / 2;
+      const cLng = (minLng + maxLng) / 2;
+
+      const mapX = 32, mapY = headerH + 20, mapW = W - 64, innerH = mapH - 20;
+      let z = 15;
+      for (let cand = 15; cand >= 9; cand--) {
+        const p1 = projectMercator(maxLat, minLng, cand);
+        const p2 = projectMercator(minLat, maxLng, cand);
+        if (Math.abs(p2.x - p1.x) <= mapW - 150 && Math.abs(p2.y - p1.y) <= innerH - 130) {
+          z = cand;
+          break;
+        }
+        z = cand;
+      }
+
+      const centerPx = projectMercator(cLat, cLng, z);
+      const leftX = centerPx.x - mapW / 2;
+      const topY = centerPx.y - innerH / 2;
+
+      // Clip map frame
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(mapX, mapY, mapW, innerH);
+      ctx.clip();
+
+      // Base grid fallback inside map frame
+      ctx.fillStyle = '#E0F2FE';
+      ctx.fillRect(mapX, mapY, mapW, innerH);
+      ctx.strokeStyle = '#CFE0F5';
+      ctx.lineWidth = 1;
+      for (let gx = mapX; gx < mapX + mapW; gx += 48) {
+        ctx.beginPath(); ctx.moveTo(gx, mapY); ctx.lineTo(gx, mapY + innerH); ctx.stroke();
+      }
+      for (let gy = mapY; gy < mapY + innerH; gy += 48) {
+        ctx.beginPath(); ctx.moveTo(mapX, gy); ctx.lineTo(mapX + mapW, gy); ctx.stroke();
+      }
+
+      // Draw cached or live CORS street tiles onto canvas
+      const maxTile = Math.pow(2, z);
+      const minTx = Math.floor(leftX / 256);
+      const maxTx = Math.floor((leftX + mapW) / 256);
+      const minTy = Math.max(0, Math.floor(topY / 256));
+      const maxTy = Math.min(maxTile - 1, Math.floor((topY + innerH) / 256));
+
+      let cacheObj = null;
+      if ('caches' in window) {
+        try { cacheObj = await caches.open(TILE_CACHE_NAME); } catch (_) {}
+      }
+
+      const tileJobs = [];
+      for (let tx = minTx; tx <= maxTx; tx++) {
+        for (let ty = minTy; ty <= maxTy; ty++) {
+          const wrappedTx = ((tx % maxTile) + maxTile) % maxTile;
+          const url = tileUrl(z, wrappedTx, ty);
+          const dx = mapX + Math.round(tx * 256 - leftX);
+          const dy = mapY + Math.round(ty * 256 - topY);
+          tileJobs.push((async () => {
+            try {
+              let res = cacheObj ? await cacheObj.match(url) : null;
+              if (!res && navigator.onLine) {
+                res = await fetch(url, { mode: 'cors' });
+                if (res && res.ok && cacheObj) await cacheObj.put(url, res.clone());
+              }
+              if (res && res.ok) {
+                const blob = await res.blob();
+                const bmp = await createImageBitmap(blob);
+                ctx.drawImage(bmp, dx, dy, 256, 256);
+                bmp.close();
+              }
+            } catch (_) {}
+          })());
+        }
+      }
+      await Promise.all(tileJobs);
+
+      // Draw Route Polylines
+      const daysToDraw = activeMapDay === 'all' ? [1, 2, 3, 4, 5] : [Number(activeMapDay)];
+      daysToDraw.forEach(dNum => {
+        const stops = SVG_STOPS[dNum];
+        const color = ROUTE_COLORS[dNum];
+        const pts = stops.map(s => {
+          const p = projectMercator(s.lat, s.lng, z);
+          return { x: mapX + (p.x - leftX), y: mapY + (p.y - topY), stop: s };
+        });
+
+        ctx.save();
+        ctx.beginPath();
+        pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 10;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        ctx.beginPath();
+        if (dNum === 3) ctx.setLineDash([14, 10]);
+        pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 6;
+        ctx.stroke();
+        ctx.restore();
+
+        // Draw Pins
+        pts.forEach((p, idx) => {
+          if (p.x < mapX - 20 || p.x > mapX + mapW + 20 || p.y < mapY - 20 || p.y > mapY + innerH + 20) return;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 18, 0, Math.PI * 2);
+          ctx.fillStyle = color;
+          ctx.fill();
+          ctx.lineWidth = 3.5;
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.stroke();
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '900 16px -apple-system, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(idx + 1), p.x, p.y + 1);
+
+          // Label pill
+          const label = p.stop.short;
+          ctx.font = '800 15px -apple-system, "Noto Sans TC", sans-serif';
+          const tw = ctx.measureText(label).width + 14;
+          ctx.fillStyle = 'rgba(255,255,255,0.94)';
+          ctx.fillRect(p.x - tw / 2, p.y + 22, tw, 23);
+          ctx.strokeStyle = '#CBD5E1';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(p.x - tw / 2, p.y + 22, tw, 23);
+          ctx.fillStyle = '#0F172A';
+          ctx.fillText(label, p.x, p.y + 34);
+        });
+      });
+
+      // Attribution inside map
+      ctx.fillStyle = 'rgba(255,255,255,0.86)';
+      ctx.fillRect(mapX + mapW - 215, mapY + innerH - 28, 207, 22);
+      ctx.fillStyle = '#334155';
+      ctx.font = '700 13px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('© OpenStreetMap contributors', mapX + mapW - 14, mapY + innerH - 13);
+      ctx.restore();
+
+      // Map border
+      ctx.strokeStyle = '#CBD5E1';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(mapX, mapY, mapW, innerH);
+
+      // Draw Stop List Table with Korean Names for Taxi/Offline Reading
+      let curY = mapY + innerH + 28;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+
+      entries.forEach((e, i) => {
+        if (i % 2 === 0) {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(32, curY, W - 64, rowH - 6);
+        }
+        ctx.fillStyle = e.color;
+        ctx.beginPath();
+        ctx.arc(62, curY + 28, 16, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '900 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`D${e.day}-${e.num}`, 62, curY + 33);
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#0F172A';
+        ctx.font = '900 20px -apple-system, "Noto Sans TC", sans-serif';
+        ctx.fillText(`${e.stop.name}  (${e.stop.kr})`, 92, curY + 24);
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 15px -apple-system, "Noto Sans TC", sans-serif';
+        ctx.fillText(`${e.stop.addr} ｜ ${e.stop.info}`, 92, curY + 47);
+
+        curY += rowH;
+      });
+
+      // Footer
+      ctx.fillStyle = '#64748B';
+      ctx.font = '700 15px sans-serif';
+      ctx.fillText('離線地圖圖卡由 weiahu.github.io/busan-2027 產生｜可存入手機相簿離線查看', 36, H - 20);
+
+      canvas.toBlob(blob => {
+        if (!blob) return;
+        const a = document.createElement('a');
+        const suffix = activeMapDay === 'all' ? '全部路線' : `D${activeMapDay}`;
+        a.href = URL.createObjectURL(blob);
+        a.download = `釜山5日遊_離線地圖_${suffix}.png`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+        showToast('✅ 已下載 PNG 離線路線圖卡！');
+      }, 'image/png');
+    }
+
+    // ==================== Export 2: KML Offline Coordinates (Organic Maps / Maps.me) ====================
+    function downloadOfflineKml() {
+      const esc = str => String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      let placemarks = '';
+
+      [1, 2, 3, 4, 5].forEach(dNum => {
+        const stops = SVG_STOPS[dNum];
+        stops.forEach((s, idx) => {
+          placemarks += `
+    <Placemark>
+      <name>${esc(`D${dNum}-${idx + 1} ${s.name} (${s.kr})`)}</name>
+      <description>${esc(`韓文地址：${s.addr}\n行程說明：${s.info}`)}</description>
+      <Point>
+        <coordinates>${s.lng},${s.lat},0</coordinates>
+      </Point>
+    </Placemark>`;
+        });
+
+        const coordsLine = stops.map(s => `${s.lng},${s.lat},0`).join(' ');
+        placemarks += `
+    <Placemark>
+      <name>${esc(`Day ${dNum} 路線連線`)}</name>
+      <LineString>
+        <tessellate>1</tessellate>
+        <coordinates>${coordsLine}</coordinates>
+      </LineString>
+    </Placemark>`;
+      });
+
+      const kml = `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>2027 釜山秋季漫遊 5 日離線景點座標包</name>
+    <description>可匯入 Organic Maps / Maps.me / Google Earth 供無網路離線導航使用</description>${placemarks}
+  </Document>
+</kml>`;
+
+      const blob = new Blob([kml], { type: 'application/vnd.google-earth.kml+xml;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = '釜山5日遊_離線景點座標.kml';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+      showToast('✅ 已下載 KML 座標檔（可匯入 Organic Maps 離線導航）');
+    }
+
+    // ==================== Export 3: Standalone Single-File HTML Backup ====================
+    function downloadStandaloneHtml() {
+      const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = '釜山5日遊_離線隨身手冊.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+      showToast('✅ 已下載單檔離線 HTML 備份！');
+    }
+
+    // ==================== GPS Geolocation (Works Offline via Phone GPS) ====================
+    function haversineMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = d => d * Math.PI / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function formatDist(m) {
+      return m < 1000 ? `${Math.round(m)} 公尺` : `${(m / 1000).toFixed(1)} 公里`;
+    }
+
+    function bearingText(lat1, lon1, lat2, lon2) {
+      const toRad = d => d * Math.PI / 180;
+      const y = Math.sin(toRad(lon2 - lon1)) * Math.cos(toRad(lat2));
+      const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
+                Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(toRad(lon2 - lon1));
+      const brng = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+      const dirs = ['北', '東北', '東', '東南', '南', '西南', '西', '西北'];
+      return dirs[Math.round(brng / 45) % 8] + '方';
+    }
+
+    function locateUserGps(panToUser) {
+      const statusEl = document.getElementById('gps-status');
+      const nearBox = document.getElementById('nearest-box');
+      if (!navigator.geolocation) {
+        statusEl.textContent = '⚠️ 此瀏覽器不支援 GPS 定位';
+        return;
+      }
+      statusEl.textContent = '⏳ 正在讀取手機 GPS 衛星座標...';
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          const acc = Math.round(pos.coords.accuracy || 0);
+          userGpsPos = { lat, lng };
+          statusEl.textContent = `✅ 已定位藍點 (${lat.toFixed(4)}, ${lng.toFixed(4)}｜誤差 ±${acc}m)`;
+
+          const ranked = getAllUniqueStops().map(s => ({
+            ...s,
+            dist: haversineMeters(lat, lng, s.lat, s.lng),
+            dir: bearingText(lat, lng, s.lat, s.lng)
+          })).sort((a, b) => a.dist - b.dist).slice(0, 3);
+
+          nearBox.classList.add('visible');
+          nearBox.innerHTML = `
+            <div style="font-weight:900;color:#065F46;margin-bottom:6px;">📡 離你目前位置最近的 3 個行程景點：</div>
+            <div style="display:grid;gap:6px;">
+              ${ranked.map(r => `
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:#FFFFFF;padding:7px 10px;border-radius:9px;border:1px solid #A7F3D0;">
+                  <div>
+                    <strong>${r.name}</strong> <span style="color:#64748B;font-size:0.75rem;">(${r.kr})</span><br/>
+                    <span style="color:#047857;font-weight:800;">${r.dir} ${formatDist(r.dist)}</span>
+                  </div>
+                  <button class="export-sub-btn" style="padding:5px 10px;" onclick="selectStop('${r.key}', true)">地圖對焦</button>
+                </div>
+              `).join('')}
+            </div>
+          `;
+
+          if (panToUser && mapMode === 'street') {
+            streetView.lat = lat;
+            streetView.lng = lng;
+            if (streetView.zoom < 14) streetView.zoom = 15;
+          }
+          renderOfflineMap();
+        },
+        () => {
+          statusEl.textContent = '⚠️ 無法取得定位權限（請確認以 https 網址開啟並允許定位權限）';
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 20000 }
+      );
+    }
+
+    // ==================== Render Tab 3 (Driver Cards) ====================
+    function renderDriver() {
+      document.getElementById('driver-places').innerHTML = DRIVER_PLACES.map((p, i) => `
+        <button class="driver-btn" onclick="openPlace(${i})">
+          <div>
+            <div class="driver-zh">${p.zh}</div>
+            <div class="driver-kr">${p.kr}</div>
+          </div>
+          <span class="play-circle">▶</span>
+        </button>
+      `).join('');
+
+      document.getElementById('driver-phrases').innerHTML = DRIVER_PHRASES.map((p, i) => `
+        <button class="phrase-btn" onclick="openPhrase(${i})">
+          <div class="phrase-zh">${p.zh}</div>
+          <div class="phrase-kr">${p.kr}</div>
+        </button>
+      `).join('');
+
+      if (savedHotelKr) {
+        document.getElementById('custom-hotel-kr').value = savedHotelKr;
+      }
+    }
+
+    function pickHotelPreset(val) {
+      if (!val) return;
+      const parts = val.split('|');
+      savedHotelKr = parts[0];
+      savedHotelZh = '去' + parts[1];
+      document.getElementById('custom-hotel-kr').value = savedHotelKr;
+      try {
+        localStorage.setItem('busan_offline_hotel_kr', savedHotelKr);
+        localStorage.setItem('busan_offline_hotel_zh', savedHotelZh);
+      } catch (e) {}
+    }
+
+    function showCustomHotelCard() {
+      const kr = document.getElementById('custom-hotel-kr').value.trim();
+      if (!kr) {
+        openModal('서면역으로 가주세요', '去西面站（可先在上方選擇或填入飯店）');
+        return;
+      }
+      savedHotelKr = kr;
+      try {
+        localStorage.setItem('busan_offline_hotel_kr', kr);
+      } catch (e) {}
+      openModal(kr, savedHotelZh || '去西面飯店');
+    }
+
+    function openPlace(idx) {
+      const p = DRIVER_PLACES[idx];
+      openModal(p.kr, p.zh);
+    }
+
+    function openPhrase(idx) {
+      const p = DRIVER_PHRASES[idx];
+      openModal(p.kr, p.zh);
+    }
+
+    function openModal(kr, zh) {
+      document.getElementById('modal-kr').textContent = kr;
+      document.getElementById('modal-zh').textContent = zh;
+      document.getElementById('modal-speak').onclick = () => speakKorean(kr);
+      document.getElementById('modal-copy').onclick = () => copyText(kr);
+      document.getElementById('showcard-modal').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('showcard-modal').classList.remove('open');
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    function speakKorean(text) {
+      if (!('speechSynthesis' in window)) {
+        showToast('此瀏覽器不支援語音朗讀');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ko-KR';
+      u.rate = 0.85;
+      window.speechSynthesis.speak(u);
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('已複製韓文！')).catch(() => fallbackCopy(text));
+        return;
+      }
+      fallbackCopy(text);
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('已複製韓文！');
+      } catch (e) {
+        showToast('複製失敗');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    // ==================== FX Converter ====================
+    const rateInput = document.getElementById('rate-input');
+    const krwInput = document.getElementById('krw-input');
+    const twdInput = document.getElementById('twd-input');
+
+    function fromKrw() {
+      const r = parseFloat(rateInput.value) || 42;
+      const k = parseFloat(krwInput.value) || 0;
+      twdInput.value = Math.round(k / r);
+    }
+
+    function fromTwd() {
+      const r = parseFloat(rateInput.value) || 42;
+      const t = parseFloat(twdInput.value) || 0;
+      krwInput.value = Math.round(t * r);
+    }
+
+    function setKrw(val) {
+      krwInput.value = val;
+      fromKrw();
+    }
+
+    rateInput.addEventListener('input', fromKrw);
+    krwInput.addEventListener('input', fromKrw);
+    twdInput.addEventListener('input', fromTwd);
+
+    // ==================== Checklist ====================
+    function renderChecklist() {
+      let done = 0;
+      const html = CHECKLIST_ITEMS.map((text, idx) => {
+        const checked = !!checkState[idx];
+        if (checked) done++;
+        return `
+          <label class="check-item ${checked ? 'done' : ''}">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleCheck(${idx})" />
+            <span style="font-size:0.9rem;font-weight:700;">${text}</span>
+          </label>
+        `;
+      }).join('');
+
+      document.getElementById('check-list').innerHTML = html;
+      document.getElementById('check-progress').textContent = `${done} / ${CHECKLIST_ITEMS.length}`;
+      document.getElementById('check-bar').style.width = `${Math.round((done / CHECKLIST_ITEMS.length) * 100)}%`;
+    }
+
+    function toggleCheck(idx) {
+      checkState[idx] = !checkState[idx];
+      try {
+        localStorage.setItem('busan_offline_checks', JSON.stringify(checkState));
+      } catch (e) {}
+      renderChecklist();
+    }
+
+    function resetChecks() {
+      checkState = {};
+      try {
+        localStorage.setItem('busan_offline_checks', '{}');
+      } catch (e) {}
+      renderChecklist();
+      showToast('已全部重置');
+    }
+
+    // ==================== PWA Service Worker & Network Listeners ====================
+    function registerPwaServiceWorker() {
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('./sw.js').then(() => {
+          refreshTileCacheStatus();
+        }).catch(() => {});
+      }
+    }
+
+    window.addEventListener('online', () => {
+      refreshTileCacheStatus();
+      if (mapMode === 'street') renderStreetMapCanvas();
+    });
+    window.addEventListener('offline', () => {
+      refreshTileCacheStatus();
+    });
+
+    // ==================== Init ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      renderDay();
+      renderOfflineMap();
+      fitStreetMapToSelection();
+      renderDriver();
+      renderChecklist();
+      refreshTileCacheStatus();
+      registerPwaServiceWorker();
+    });
+  </script>
+</body>
+</html>
