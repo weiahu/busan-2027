@@ -1,4 +1,4 @@
-const APP_CACHE = 'busan-2027-shell-v1';
+const APP_CACHE = 'busan-2027-shell-v2';
 const TILE_CACHE = 'busan-2027-tiles-v1';
 const MAX_TILES = 1200;
 

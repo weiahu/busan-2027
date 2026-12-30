@@ -1065,6 +1065,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     .rate-box {
@@ -1079,15 +1080,60 @@
     }
 
     .rate-input {
-      width: 52px;
+      width: 66px;
       background: #FFFFFF;
       color: var(--blue);
       border: none;
       border-radius: 6px;
-      padding: 2px 4px;
+      padding: 2px 5px;
       text-align: center;
       font-weight: 900;
       outline: none;
+    }
+
+    .fx-auto-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 11px;
+      padding: 7px 10px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #EFF6FF;
+    }
+
+    .fx-status-text {
+      min-width: 0;
+      flex: 1;
+      line-height: 1.35;
+    }
+
+    .fx-sync-btn {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #FFF7ED;
+      color: var(--maple);
+      border: 1px solid #FDBA74;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 0.73rem;
+      font-weight: 900;
+      white-space: nowrap;
+      transition: transform 0.1s, opacity 0.15s;
+    }
+
+    .fx-sync-btn:active {
+      transform: scale(0.95);
+    }
+
+    .fx-sync-btn:disabled {
+      opacity: 0.7;
+      cursor: wait;
     }
 
     .fx-label {
@@ -1556,9 +1602,14 @@
             <h2 style="font-size:1.12rem;font-weight:900;">💱 韓元 ↔ 台幣換算</h2>
             <div class="rate-box">
               <span>1 TWD =</span>
-              <input id="rate-input" type="number" step="0.1" value="42" class="rate-input" />
+              <input id="rate-input" type="number" step="0.01" value="42" class="rate-input" />
               <span>KRW</span>
             </div>
+          </div>
+
+          <div class="fx-auto-bar">
+            <div id="fx-status-text" class="fx-status-text">⏳ 正在連線取得最新韓元匯率...</div>
+            <button id="btn-refresh-fx" type="button" class="fx-sync-btn" onclick="refreshFxRate(true)">🔄 更新匯率</button>
           </div>
 
           <div>
@@ -2021,6 +2072,8 @@
           fitStreetMapToSelection();
           refreshTileCacheStatus();
         });
+      } else if (tab === 'money') {
+        maybeAutoRefreshFxRate();
       }
     }
 
@@ -3252,10 +3305,173 @@
       showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
     }
 
-    // ==================== FX Converter ====================
+    // ==================== FX Converter (Auto Live Sync + Offline Cache) ====================
+    const FX_STORAGE_KEY = 'busan_offline_fx_v1';
+    const FX_AUTO_TTL_MS = 30 * 60 * 1000; // 30 minutes auto-refresh interval
     const rateInput = document.getElementById('rate-input');
     const krwInput = document.getElementById('krw-input');
     const twdInput = document.getElementById('twd-input');
+    const fxStatusEl = document.getElementById('fx-status-text');
+    const fxSyncBtn = document.getElementById('btn-refresh-fx');
+
+    let fxState = {
+      rate: 42,
+      mode: 'auto', // 'auto' | 'manual'
+      fetchedAt: 0,
+      source: ''
+    };
+    let fxFetching = false;
+
+    try {
+      const savedFx = JSON.parse(localStorage.getItem(FX_STORAGE_KEY) || 'null');
+      if (savedFx && Number.isFinite(Number(savedFx.rate)) && Number(savedFx.rate) > 20 && Number(savedFx.rate) < 80) {
+        fxState = {
+          rate: Number(savedFx.rate),
+          mode: savedFx.mode === 'manual' ? 'manual' : 'auto',
+          fetchedAt: Number(savedFx.fetchedAt) || 0,
+          source: savedFx.source || ''
+        };
+      }
+    } catch (_) {}
+
+    function saveFxState() {
+      try {
+        localStorage.setItem(FX_STORAGE_KEY, JSON.stringify(fxState));
+      } catch (_) {}
+    }
+
+    function formatFxTime(ts) {
+      if (!ts) return '';
+      const d = new Date(ts);
+      const pad = n => String(n).padStart(2, '0');
+      return `${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function renderFxStatus() {
+      if (!fxStatusEl || !fxSyncBtn) return;
+      const r = parseFloat(rateInput.value) || fxState.rate || 42;
+      const ntPer1000 = (1000 / r).toFixed(1);
+
+      if (fxFetching) {
+        fxStatusEl.textContent = '⏳ 正在同步最新國際韓元匯率...';
+        fxSyncBtn.disabled = true;
+        fxSyncBtn.textContent = '⏳ 更新中';
+        return;
+      }
+
+      fxSyncBtn.disabled = false;
+      if (fxState.mode === 'manual') {
+        fxStatusEl.textContent = `✏️ 手動自訂匯率（₩1,000 ≈ NT$${ntPer1000}）`;
+        fxSyncBtn.textContent = '🔄 恢復即時匯率';
+        return;
+      }
+
+      fxSyncBtn.textContent = '🔄 更新匯率';
+      if (fxState.fetchedAt) {
+        const tStr = formatFxTime(fxState.fetchedAt);
+        fxStatusEl.textContent = navigator.onLine
+          ? `🟢 自動即時匯率（₩1,000 ≈ NT$${ntPer1000}）｜更新於 ${tStr}`
+          : `🟠 離線快取匯率（₩1,000 ≈ NT$${ntPer1000}）｜上次更新 ${tStr}`;
+      } else {
+        fxStatusEl.textContent = navigator.onLine
+          ? `🟡 預設參考匯率（₩1,000 ≈ NT$${ntPer1000}）｜點右側立即同步`
+          : `🟠 離線預設匯率（₩1,000 ≈ NT$${ntPer1000}）｜連網後自動更新`;
+      }
+    }
+
+    async function fetchWithTimeout(url, ms = 6000) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), ms);
+      try {
+        const res = await fetch(url, { mode: 'cors', credentials: 'omit', cache: 'no-store', signal: ctrl.signal });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return await res.json();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function fetchLiveTwdToKrw() {
+      const providers = [
+        {
+          name: 'ExchangeRate-API',
+          url: 'https://open.er-api.com/v6/latest/TWD',
+          parse: d => d && d.rates && Number(d.rates.KRW)
+        },
+        {
+          name: 'Currency-API (jsDelivr)',
+          url: 'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/twd.min.json',
+          parse: d => d && d.twd && Number(d.twd.krw)
+        },
+        {
+          name: 'Currency-API (Cloudflare)',
+          url: 'https://latest.currency-api.pages.dev/v1/currencies/twd.min.json',
+          parse: d => d && d.twd && Number(d.twd.krw)
+        }
+      ];
+
+      for (const p of providers) {
+        try {
+          const data = await fetchWithTimeout(p.url);
+          const krw = p.parse(data);
+          if (Number.isFinite(krw) && krw > 20 && krw < 80) {
+            return { rate: Math.round(krw * 100) / 100, source: p.name };
+          }
+        } catch (_) {}
+      }
+      throw new Error('All FX providers unreachable');
+    }
+
+    async function refreshFxRate(isManualClick = false) {
+      if (fxFetching) return;
+      if (isManualClick) {
+        fxState.mode = 'auto';
+      }
+      if (!navigator.onLine) {
+        renderFxStatus();
+        if (isManualClick) showToast('目前離線中，已保留上次儲存的匯率');
+        return;
+      }
+
+      fxFetching = true;
+      renderFxStatus();
+
+      try {
+        const { rate, source } = await fetchLiveTwdToKrw();
+        fxState = {
+          rate,
+          mode: 'auto',
+          fetchedAt: Date.now(),
+          source
+        };
+        rateInput.value = rate;
+        saveFxState();
+        fromKrw();
+        fxFetching = false;
+        renderFxStatus();
+        if (isManualClick) {
+          showToast(`✅ 已更新最新韓元匯率：1 TWD = ${rate} KRW`);
+        }
+      } catch (_) {
+        fxFetching = false;
+        renderFxStatus();
+        if (isManualClick) {
+          showToast('⚠️ 匯率伺服器連線失敗，已維持目前匯率');
+        }
+      }
+    }
+
+    function maybeAutoRefreshFxRate() {
+      if (fxState.mode === 'manual' || !navigator.onLine || fxFetching) {
+        renderFxStatus();
+        return;
+      }
+      if (!fxState.fetchedAt || (Date.now() - fxState.fetchedAt) > FX_AUTO_TTL_MS) {
+        refreshFxRate(false);
+      } else {
+        renderFxStatus();
+      }
+    }
 
     function fromKrw() {
       const r = parseFloat(rateInput.value) || 42;
@@ -3274,9 +3490,32 @@
       fromKrw();
     }
 
-    rateInput.addEventListener('input', fromKrw);
+    rateInput.addEventListener('input', () => {
+      const val = parseFloat(rateInput.value);
+      if (Number.isFinite(val) && val > 0) {
+        fxState.mode = 'manual';
+        fxState.rate = val;
+        saveFxState();
+      }
+      fromKrw();
+      renderFxStatus();
+    });
     krwInput.addEventListener('input', fromKrw);
     twdInput.addEventListener('input', fromTwd);
+
+    function initFxConverter() {
+      rateInput.value = fxState.rate;
+      fromKrw();
+      renderFxStatus();
+      maybeAutoRefreshFxRate();
+
+      // Background auto-update every 30 min while app is open & visible
+      setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          maybeAutoRefreshFxRate();
+        }
+      }, FX_AUTO_TTL_MS);
+    }
 
     // ==================== Checklist ====================
     function renderChecklist() {
@@ -3325,10 +3564,12 @@
 
     window.addEventListener('online', () => {
       refreshTileCacheStatus();
+      maybeAutoRefreshFxRate();
       if (mapMode === 'street') renderStreetMapCanvas();
     });
     window.addEventListener('offline', () => {
       refreshTileCacheStatus();
+      renderFxStatus();
     });
 
     // ==================== Init ====================
@@ -3337,6 +3578,7 @@
       renderOfflineMap();
       fitStreetMapToSelection();
       renderDriver();
+      initFxConverter();
       renderChecklist();
       refreshTileCacheStatus();
       registerPwaServiceWorker();
