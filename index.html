@@ -1614,12 +1614,12 @@
 
           <div>
             <label class="fx-label" for="krw-input">韓元（₩）</label>
-            <input id="krw-input" type="number" inputmode="numeric" value="10000" class="fx-input krw" />
+            <input id="krw-input" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="10,000" class="fx-input krw" />
           </div>
 
           <div>
             <label class="fx-label" for="twd-input">台幣（NT$）</label>
-            <input id="twd-input" type="number" inputmode="numeric" value="238" class="fx-input twd" />
+            <input id="twd-input" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="238" class="fx-input twd" />
           </div>
 
           <div class="quick-row">
@@ -3473,21 +3473,86 @@
       }
     }
 
-    function fromKrw() {
-      const r = parseFloat(rateInput.value) || 42;
-      const k = parseFloat(krwInput.value) || 0;
-      twdInput.value = Math.round(k / r);
+    function formatIntCommas(num) {
+      if (!Number.isFinite(num)) return '';
+      return Math.round(num).toLocaleString('en-US');
     }
 
-    function fromTwd() {
+    function sanitizeNumericStr(raw) {
+      const cleaned = String(raw || '').replace(/[^0-9.]/g, '');
+      if (!cleaned) return '';
+      const parts = cleaned.split('.');
+      const intPart = parts[0].replace(/^0+(?=\d)/, '') || (parts.length > 1 ? '0' : '');
+      if (!intPart && parts.length === 1) return '0';
+      const formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      return parts.length > 1 ? `${formattedInt}.${parts.slice(1).join('').slice(0, 2)}` : formattedInt;
+    }
+
+    function parseFxNumber(raw) {
+      const cleaned = String(raw || '').replace(/,/g, '').trim();
+      if (!cleaned) return NaN;
+      return parseFloat(cleaned);
+    }
+
+    function formatLiveFxInput(inputEl) {
+      const oldVal = inputEl.value;
+      const selStart = inputEl.selectionStart != null ? inputEl.selectionStart : oldVal.length;
+      let charsBeforeCursor = 0;
+      let dotSeen = false;
+      for (let i = 0; i < selStart; i++) {
+        const ch = oldVal[i];
+        if (/[0-9]/.test(ch)) {
+          charsBeforeCursor++;
+        } else if (ch === '.' && !dotSeen) {
+          dotSeen = true;
+          charsBeforeCursor++;
+        }
+      }
+
+      const nextVal = sanitizeNumericStr(oldVal);
+      if (nextVal !== oldVal) {
+        inputEl.value = nextVal;
+        let newCursor = 0;
+        let seen = 0;
+        while (newCursor < nextVal.length && seen < charsBeforeCursor) {
+          if (/[0-9.]/.test(nextVal[newCursor])) seen++;
+          newCursor++;
+        }
+        try {
+          inputEl.setSelectionRange(newCursor, newCursor);
+        } catch (_) {}
+      }
+    }
+
+    function fromKrw(isTyping = false) {
+      if (isTyping) formatLiveFxInput(krwInput);
+      else if (krwInput.value.trim() !== '') krwInput.value = sanitizeNumericStr(krwInput.value);
+
+      const k = parseFxNumber(krwInput.value);
+      if (!Number.isFinite(k)) {
+        twdInput.value = '';
+        return;
+      }
       const r = parseFloat(rateInput.value) || 42;
-      const t = parseFloat(twdInput.value) || 0;
-      krwInput.value = Math.round(t * r);
+      twdInput.value = formatIntCommas(k / r);
+    }
+
+    function fromTwd(isTyping = false) {
+      if (isTyping) formatLiveFxInput(twdInput);
+      else if (twdInput.value.trim() !== '') twdInput.value = sanitizeNumericStr(twdInput.value);
+
+      const t = parseFxNumber(twdInput.value);
+      if (!Number.isFinite(t)) {
+        krwInput.value = '';
+        return;
+      }
+      const r = parseFloat(rateInput.value) || 42;
+      krwInput.value = formatIntCommas(t * r);
     }
 
     function setKrw(val) {
-      krwInput.value = val;
-      fromKrw();
+      krwInput.value = formatIntCommas(val);
+      fromKrw(false);
     }
 
     rateInput.addEventListener('input', () => {
@@ -3497,11 +3562,11 @@
         fxState.rate = val;
         saveFxState();
       }
-      fromKrw();
+      fromKrw(false);
       renderFxStatus();
     });
-    krwInput.addEventListener('input', fromKrw);
-    twdInput.addEventListener('input', fromTwd);
+    krwInput.addEventListener('input', () => fromKrw(true));
+    twdInput.addEventListener('input', () => fromTwd(true));
 
     function initFxConverter() {
       rateInput.value = fxState.rate;
