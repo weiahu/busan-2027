@@ -43,16 +43,20 @@
       -webkit-tap-highlight-color: transparent;
     }
 
+    html {
+      font-size: 16px;
+    }
+
     html, body {
       background: var(--bg);
       color: var(--text);
       font-family: var(--font);
       line-height: 1.5;
-      font-size: 16px;
       min-height: 100vh;
     }
 
     body {
+      font-size: 1rem;
       padding-bottom: 88px;
     }
 
@@ -93,6 +97,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     .app-title {
@@ -114,6 +119,92 @@
       align-items: center;
       gap: 6px;
       flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .font-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.36);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 900;
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .font-toggle-btn.active {
+      background: #FFFFFF;
+      color: var(--blue);
+      border-color: #FFFFFF;
+    }
+
+    .font-toggle-btn:active {
+      transform: scale(0.96);
+    }
+
+    .font-slider-panel {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.26);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      font-size: 13px;
+      color: #FFFFFF;
+    }
+
+    .font-slider-panel.open {
+      display: flex;
+    }
+
+    .font-step-btn {
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.18);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 12.5px;
+      font-weight: 900;
+      line-height: 1.2;
+    }
+
+    .font-step-btn:active {
+      transform: scale(0.94);
+    }
+
+    .font-range-input {
+      flex: 1;
+      min-width: 90px;
+      height: 6px;
+      accent-color: #FDBA74;
+      cursor: pointer;
+    }
+
+    .font-scale-val {
+      flex-shrink: 0;
+      min-width: 42px;
+      text-align: right;
+      font-size: 12.5px;
+      font-weight: 900;
+      color: #FED7AA;
+    }
+
+    .font-reset-btn {
+      flex-shrink: 0;
+      background: #FFF7ED;
+      color: var(--maple);
+      border: 1px solid #FDBA74;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-weight: 900;
     }
 
     .offline-badge {
@@ -123,7 +214,7 @@
       background: rgba(255, 255, 255, 0.16);
       border: 1px solid rgba(255, 255, 255, 0.28);
       color: #FFFFFF;
-      font-size: 0.72rem;
+      font-size: 12px;
       font-weight: 800;
       padding: 5px 10px;
       border-radius: 999px;
@@ -137,7 +228,7 @@
       background: #FFF7ED;
       border: 1px solid #FDBA74;
       color: var(--maple);
-      font-size: 0.72rem;
+      font-size: 12px;
       font-weight: 900;
       padding: 5px 10px;
       border-radius: 999px;
@@ -355,14 +446,12 @@
 
     /* ===== Tab 2: Offline Download Hub & Interactive Real Street Map ===== */
     .offline-hub-card {
+      display: block;
       background: linear-gradient(135deg, #EFF6FF 0%, #FFFFFF 65%, #FFF7ED 100%);
       border: 2px solid #93C5FD;
       border-radius: var(--radius);
-      padding: 15px;
       box-shadow: var(--shadow);
-      display: flex;
-      flex-direction: column;
-      gap: 11px;
+      overflow: hidden;
     }
 
     .offline-hub-card.ready {
@@ -370,21 +459,56 @@
       background: linear-gradient(135deg, #ECFDF5 0%, #FFFFFF 70%);
     }
 
-    .hub-head {
+    .hub-summary {
+      list-style: none;
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
       gap: 10px;
-      flex-wrap: wrap;
+      padding: 13px 16px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .hub-summary::-webkit-details-marker {
+      display: none;
     }
 
     .hub-title {
-      font-size: 1rem;
+      font-size: 0.98rem;
       font-weight: 900;
       color: #1E3A8A;
       display: flex;
       align-items: center;
       gap: 6px;
+    }
+
+    .hub-chevron {
+      flex-shrink: 0;
+      font-size: 0.85rem;
+      font-weight: 900;
+      color: #1E40AF;
+      transition: transform 0.2s ease;
+    }
+
+    .offline-hub-card[open] .hub-chevron {
+      transform: rotate(180deg);
+    }
+
+    .hub-fold-body {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      padding: 12px 15px 15px;
+      border-top: 1px dashed rgba(147, 197, 253, 0.7);
+    }
+
+    .hub-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .hub-status-pill {
@@ -1431,9 +1555,18 @@
           <p class="app-subtitle">2027/10/27（三）– 10/31（日）｜PWA 離線街道地圖版</p>
         </div>
         <div class="header-badges">
-          <button class="offline-dl-quick" onclick="jumpToOfflineDownload()" title="前往一鍵下載離線地圖">⬇️ 離線地圖</button>
+          <button id="btn-font-toggle" type="button" class="font-toggle-btn" onclick="toggleFontPanel()" title="拖曳調整字體大小">🔤 字級</button>
+          <button type="button" class="offline-dl-quick" onclick="jumpToOfflineDownload()" title="前往一鍵下載離線地圖">⬇️ 離線地圖</button>
           <span id="net-status-badge" class="offline-badge">🟢 離線就緒</span>
         </div>
+      </div>
+
+      <div id="font-slider-panel" class="font-slider-panel" aria-label="全站字體大小調整">
+        <button type="button" class="font-step-btn" onclick="stepFontScale(-5)" title="縮小字體">A-</button>
+        <input id="font-scale-slider" type="range" min="85" max="140" step="1" value="100" class="font-range-input" oninput="setFontScale(this.value)" aria-label="字體縮放比例滑桿" />
+        <button type="button" class="font-step-btn" onclick="stepFontScale(5)" title="放大字體">A+</button>
+        <span id="font-scale-val" class="font-scale-val">100%</span>
+        <button type="button" class="font-reset-btn" onclick="resetFontScale()">重置</button>
       </div>
 
       <div class="top-day-bar" id="top-day-bar">
@@ -1457,41 +1590,49 @@
     <section id="tab-map" class="tab-panel">
       <div class="stack">
 
-        <!-- One-Click Offline Map Download Hub -->
-        <div id="offline-hub-card" class="offline-hub-card">
-          <div class="hub-head">
+        <!-- One-Click Offline Map Download Hub (Collapsible Details, Collapsed by Default) -->
+        <details id="offline-hub-card" class="offline-hub-card">
+          <summary class="hub-summary">
             <div class="hub-title">📦 一鍵下載離線地圖包（無網路可用）</div>
-            <span id="tile-cache-badge" class="hub-status-pill">檢查快取中...</span>
-          </div>
-          <p class="hub-desc">
-            出發前在有 Wi-Fi 時點擊下方按鈕，即可預先把 <strong>釜山全區＋大邱八公山＋全 5 日景點周邊街道圖資（Zoom 8–16）</strong> 存入本機（約 7 MB），出國開飛航模式也能縮放真實街道與使用 GPS 藍點定位！
-          </p>
+            <span class="hub-chevron" aria-hidden="true">▾</span>
+          </summary>
 
-          <div id="dl-progress-wrap" class="dl-progress-wrap">
-            <div class="dl-bar-bg">
-              <div id="dl-bar-fill" class="dl-bar-fill"></div>
+          <div class="hub-fold-body">
+            <div class="hub-status-row">
+              <span style="font-size:0.78rem;font-weight:800;color:#1E3A8A;">📡 離線街道圖磚快取狀態</span>
+              <span id="tile-cache-badge" class="hub-status-pill">檢查快取中...</span>
             </div>
-            <div class="dl-progress-meta">
-              <span id="dl-progress-text">準備下載...</span>
-              <span id="dl-progress-pct">0%</span>
+
+            <p class="hub-desc">
+              出發前在有 Wi-Fi 時點擊下方按鈕，即可預先把 <strong>釜山全區＋大邱八公山＋全 5 日景點周邊街道圖資（Zoom 8–16）</strong> 存入本機（約 7 MB），出國開飛航模式也能縮放真實街道與使用 GPS 藍點定位！
+            </p>
+
+            <div id="dl-progress-wrap" class="dl-progress-wrap">
+              <div class="dl-bar-bg">
+                <div id="dl-bar-fill" class="dl-bar-fill"></div>
+              </div>
+              <div class="dl-progress-meta">
+                <span id="dl-progress-text">準備下載...</span>
+                <span id="dl-progress-pct">0%</span>
+              </div>
+            </div>
+
+            <button id="btn-download-tiles" type="button" class="dl-main-btn" onclick="startOrStopTileDownload()">
+              ⬇️ 一鍵下載離線街道地圖（全 5 日景點圖資）
+            </button>
+
+            <div class="export-btn-row">
+              <button type="button" class="export-sub-btn" onclick="exportRoutePng()">📸 匯出本頁 PNG 路線圖卡</button>
+              <button type="button" class="export-sub-btn" onclick="downloadOfflineKml()">📍 下載 KML 離線座標檔</button>
+              <button type="button" class="export-sub-btn" onclick="downloadStandaloneHtml()">💾 下載單檔離線 HTML</button>
+            </div>
+
+            <div class="hub-footer-row">
+              <span>💡 建議先將本網址「加入主畫面」再下載，iOS/Android 快取最穩固</span>
+              <button type="button" class="text-action-btn" onclick="clearOfflineTileCache()">清除圖資快取</button>
             </div>
           </div>
-
-          <button id="btn-download-tiles" class="dl-main-btn" onclick="startOrStopTileDownload()">
-            ⬇️ 一鍵下載離線街道地圖（全 5 日景點圖資）
-          </button>
-
-          <div class="export-btn-row">
-            <button class="export-sub-btn" onclick="exportRoutePng()">📸 匯出本頁 PNG 路線圖卡</button>
-            <button class="export-sub-btn" onclick="downloadOfflineKml()">📍 下載 KML 離線座標檔</button>
-            <button class="export-sub-btn" onclick="downloadStandaloneHtml()">💾 下載單檔離線 HTML</button>
-          </div>
-
-          <div class="hub-footer-row">
-            <span>💡 建議先將本網址「加入主畫面」再下載，iOS/Android 快取最穩固</span>
-            <button class="text-action-btn" onclick="clearOfflineTileCache()">清除圖資快取</button>
-          </div>
-        </div>
+        </details>
 
         <!-- Map Mode Switcher -->
         <div class="map-mode-switch">
@@ -2080,7 +2221,10 @@
     function jumpToOfflineDownload() {
       switchTab('map');
       const hub = document.getElementById('offline-hub-card');
-      if (hub) hub.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (hub) {
+        hub.open = true;
+        hub.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     }
 
     function goToDay(dayNum) {
@@ -3637,8 +3781,62 @@
       renderFxStatus();
     });
 
+    // ==================== Global Font Size Drag Slider ====================
+    const FONT_SCALE_KEY = 'busan_offline_font_scale_v1';
+    let currentFontScale = 100;
+
+    try {
+      const savedScale = parseInt(localStorage.getItem(FONT_SCALE_KEY) || '100', 10);
+      if (Number.isFinite(savedScale) && savedScale >= 85 && savedScale <= 140) {
+        currentFontScale = savedScale;
+      }
+    } catch (_) {}
+
+    function applyFontScaleUi(pct) {
+      currentFontScale = Math.max(85, Math.min(140, Math.round(Number(pct) || 100)));
+      const px = (16 * currentFontScale) / 100;
+      document.documentElement.style.fontSize = px.toFixed(2) + 'px';
+
+      const slider = document.getElementById('font-scale-slider');
+      const valEl = document.getElementById('font-scale-val');
+      const toggleBtn = document.getElementById('btn-font-toggle');
+      if (slider && Number(slider.value) !== currentFontScale) slider.value = currentFontScale;
+      if (valEl) valEl.textContent = currentFontScale + '%';
+      if (toggleBtn) {
+        toggleBtn.textContent = currentFontScale === 100 ? '🔤 字級' : `🔤 ${currentFontScale}%`;
+      }
+    }
+
+    function setFontScale(pct) {
+      applyFontScaleUi(pct);
+      try {
+        localStorage.setItem(FONT_SCALE_KEY, String(currentFontScale));
+      } catch (_) {}
+    }
+
+    function stepFontScale(delta) {
+      setFontScale(currentFontScale + delta);
+    }
+
+    function resetFontScale() {
+      setFontScale(100);
+      showToast('已恢復預設字體大小（100%）');
+    }
+
+    function toggleFontPanel() {
+      const panel = document.getElementById('font-slider-panel');
+      const btn = document.getElementById('btn-font-toggle');
+      if (!panel) return;
+      const isOpen = panel.classList.toggle('open');
+      if (btn) btn.classList.toggle('active', isOpen);
+    }
+
+    // Apply saved font size immediately before DOM finishes painting
+    applyFontScaleUi(currentFontScale);
+
     // ==================== Init ====================
     window.addEventListener('DOMContentLoaded', () => {
+      applyFontScaleUi(currentFontScale);
       renderDay();
       renderOfflineMap();
       fitStreetMapToSelection();
